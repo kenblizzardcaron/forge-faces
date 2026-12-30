@@ -91,12 +91,13 @@ function copy(o) {
 }
 // One databank line as a plain object, or null when it breaks a rule. Limits are checked here so no text can throw later.
 function parseLine(text) {
-  var o = { n: '', d: '', s: 0, r: [], m: 0, t: 0, w: 0, g: -1, c: 0, p: 0 }, tk = tokens(text), i = 0, k, c, q, v;
+  var o = { n: '', d: '', s: 0, r: [], m: 0, t: 0, w: 0, g: -1, c: 0, p: 0 }, tk = tokens(text), i = 0, k, c, q, v, nm;
   if (tk[0] && tk[0].length == 1 && tk[0] >= 'A' && tk[0] <= 'G' && !isPlan(tk[1])) o.d = tk[i++];
   if (tk[i] == '&') { o.s = 1; i++; }
-  o.n = tk[i] || '';
-  if (o.n.charAt(0) == '&') { o.s = 1; o.n = o.n.slice(1); }
-  c = o.n.charAt(0);
+  nm = tk[i] || '';
+  if (nm.charAt(0) == '&') { o.s = 1; nm = nm.slice(1); }
+  o.n = nm;
+  c = nm.charAt(0);
   if (c < 'A' || c > 'Z') return null;
   k = i + 1;
   while (k < tk.length && !isPlan(tk[k])) k++;
@@ -116,7 +117,7 @@ function setup(text) {
   tk[0] = tk[0].slice(1);
   for (k = 0; k < tk.length; k++) {
     t = tk[k];
-    if (t == 'KG' || t == 'LB') { c.kg = t == 'KG' ? 1 : 0; c.bar = t == 'KG' ? 20 : 45; }
+    if (t == 'KG' || t == 'LB') { c.kg = +(t == 'KG'); c.bar = c.kg ? 20 : 45; }
     else if (t == 'Q') c.quiet = 1;
     else if ((v = dur(t)) >= 0) c.rest = v;
     else if ((v = num(t)) >= 0 && n++ < 2) {
@@ -345,22 +346,25 @@ function finish() {
 }
 // Review page p as [main, day, weight, colon], counted down through last.x; nothing past the last page.
 function pageAt(p) {
-  var k, j, e;
+  var k, j, e, s, ok;
   for (k = 0; k < last.x.length; k++) {
     e = last.x[k];
     if (!e.l.length) continue;
     if (!p--) return [lcdName(e.n), k + 1];
+    ok = e.p > 0 && e.l.length == e.r.length;
     for (j = 0; j < e.l.length; j++) {
-      if (!p--) return e.t ? [mss(e.l[j][0]), j + 1, 0, true] : [lift(e.l[j][1], e.l[j][0]), j + 1, e.l[j][1]];
+      s = e.l[j];
+      if (!p--) return e.t ? [mss(s[0]), j + 1, 0, true] : [lift(s[1], s[0]), j + 1, s[1]];
+      if (s[0] < e.r[j]) ok = 0;
     }
-    if (e.p > 0 && e.l.length == e.r.length && e.l.every(function (s, n) { return s[0] >= e.r[n]; }) && !p--) return [' nE' + pad(Math.floor(e.w + e.p), 3), '', e.w + e.p];
+    if (ok && !p--) return [' nE' + pad(Math.floor(e.w + e.p), 3), '', e.w + e.p];
   }
 }
 // L in a rest fixes the set just logged and flashes it, with the PM light on a half weight.
 function fixSet() {
-  var e = ex[lastEx], s = e.l[e.l.length - 1];
-  s[0] = step(s[0], e, e.l.length - 1);
-  flash(lift(s[1], s[0]), e.l.length, s[1]);
+  var e = ex[lastEx], n = e.l.length, s = e.l[n - 1];
+  s[0] = step(s[0], e, n - 1);
+  flash(lift(s[1], s[0]), n, s[1]);
 }
 // Acts on release. A hold's bit makes its release do nothing, and any other release ends a flash first.
 // A ignores presses for 2 s after a logged set, on every screen.
