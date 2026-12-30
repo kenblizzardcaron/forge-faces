@@ -7,6 +7,8 @@ function load(lines) {
 
 // Shared lines that parse (want is set); the rest are junk for the databank.
 const VALID = require('./swolee-lines.json').filter((c) => c.want).map((c) => c.line);
+// Extra picks so random sessions reach quiet, the kg and lb steps, and the next-weight review page.
+const PICKS = VALID.concat(['=KG 20 60', '=LB 45 90 Q', 'ROW 1x5 135 9s +5', 'PRESS 1x5 22.5 0s +2.5']);
 
 // Small seeded generator (mulberry32), so a seed replays the same session.
 function rng(seed) {
@@ -47,11 +49,11 @@ function session(w, seed, steps, check) {
       else if (name === 'leave') { w.setActive(false); active = false; }
       else if (name === 'return') { w.setActive(true); active = true; }
       else if (name === 'minute') w.minute();
-      else if (name === 'change') w.databank[int(10)] = r() < 0.5 ? pick(VALID) : randomText(r, int(21));
+      else if (name === 'change') w.databank[int(10)] = r() < 0.5 ? pick(PICKS) : randomText(r, int(21));
       else if (name === 'empty') w.databank.fill('');
       else {
         w.databank.fill('');
-        for (let i = 0, n = 2 + int(4); i < n; i++) w.databank[i] = pick(VALID);
+        for (let i = 0, n = 2 + int(4); i < n; i++) w.databank[i] = pick(PICKS);
       }
       check();
     } catch (e) {
@@ -66,4 +68,4 @@ function randomText(r, n) {
   return s;
 }
 
-module.exports = { load, session, VALID };
+module.exports = { load, session, VALID, PICKS };

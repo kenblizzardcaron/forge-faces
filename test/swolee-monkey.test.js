@@ -16,8 +16,19 @@ function check(w) {
 }
 
 test('60 seeded random sessions keep the invariants', () => {
+  let quiet = 0, review = 0;
   for (let seed = 1; seed <= 60; seed++) {
-    const w = load(VALID.slice(0, 2 + (seed % 4)));
-    session(w, seed, 100, () => check(w));
+    // Even seeds start quiet, since random picks rarely leave the quiet setting on.
+    const first = seed % 2 ? [] : ['=LB 45 90 Q'];
+    const w = load(first.concat(VALID.slice(0, 2 + (seed % 4))));
+    // The light is lit for 200 ms, shorter than most advances, so count each led_on call instead of w.led.
+    const led = w.ctx.Ollee.led_on;
+    w.ctx.Ollee.led_on = () => { quiet++; led(); };
+    session(w, seed, 100, () => {
+      check(w);
+      if (w.main().startsWith(' nE')) review++;
+    });
   }
+  assert.ok(review > 0, 'the next-weight review page never came on');
+  assert.ok(quiet > 0, 'the quiet light never came on');
 });
