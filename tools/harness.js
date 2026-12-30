@@ -6,16 +6,29 @@ const vm = require('node:vm');
 
 const START_MS = 1_000_000_000_000;
 const SLOTS = 4;
-const BG_EVENTS = (1 << 7) | (1 << 8) | (1 << 9); // E_BLE_RX | E_CLOCK_MINUTE | E_CLOCK_HOUR
-const E = { E_A_SHORT: 1 << 0, E_A_LONG: 1 << 1, E_L_SHORT: 1 << 2, E_L_LONG: 1 << 3, E_TILT: 1 << 4, E_BUTTONS: 1 << 5, E_TAP: 1 << 6, E_BLE_RX: 1 << 7, E_CLOCK_MINUTE: 1 << 8, E_CLOCK_HOUR: 1 << 9 };
+const DATABANK_ENTRIES = 10;
+const DATABANK_ENTRY_MAX_LEN = 20;
+const BLE_TX_BUF_SIZE = 256;
+const BG_EVENTS = (1 << 7) | (1 << 8) | (1 << 9) | (1 << 10) | (1 << 11); // E_BLE_RX | E_CLOCK_MINUTE | E_CLOCK_HOUR | E_BLE_CONNECT | E_BLE_DISCONNECT
+const E = {
+  E_A_SHORT: 1 << 0, E_A_LONG: 1 << 1, E_L_SHORT: 1 << 2, E_L_LONG: 1 << 3, E_TILT: 1 << 4, E_BUTTONS: 1 << 5, E_TAP: 1 << 6,
+  E_BLE_RX: 1 << 7, E_CLOCK_MINUTE: 1 << 8, E_CLOCK_HOUR: 1 << 9, E_BLE_CONNECT: 1 << 10, E_BLE_DISCONNECT: 1 << 11, E_CLOCK_SECOND: 1 << 12,
+};
 const BUTTONS = {
   A: { id: 0, shortBit: E.E_A_SHORT, shortHook: 'a_short', longBit: E.E_A_LONG, longHook: 'a_long', holdMs: 1000 },
   L: { id: 1, shortBit: E.E_L_SHORT, shortHook: 'l_short', longBit: E.E_L_LONG, longHook: 'l_long', holdMs: 1500 },
 };
 
-function createWatch() {
-  const w = { clock: START_MS, active: false, timers: [], seq: 0, bgSubs: 0, beeps: [] };
-  w.disp = { main: '      ', day: '  ', colon: false, lap: false, pm: false, hr: false, bell: false, led: false };
+function blankDisplay() {
+  return { main: '      ', day: '  ', colon: false, lap: false, pm: false, hr: false, bell: false, led: false };
+}
+
+function createWatch(opts) {
+  const w = {
+    clock: START_MS, active: false, timers: [], seq: 0, bgSubs: 0, beeps: [], tick: null,
+    connected: false, sent: [], databank: opts.databank || [],
+  };
+  w.disp = blankDisplay();
   w.hold = { A: null, L: null }; // system hold timers, outside the four face slots
   w.ctx = null;
   return w;
@@ -90,6 +103,20 @@ function makeOllee(w) {
     led_off: () => { w.disp.led = false; },
     beep: () => { w.beeps.push({ t: w.clock, kind: 'beep' }); },
     beepShort: () => { w.beeps.push({ t: w.clock, kind: 'short' }); },
+    databank: (index) => {
+      let i = Math.trunc(Number(index));
+      if (!Number.isFinite(i)) i = 0;
+      if (i < 0 || i >= DATABANK_ENTRIES) return undefined;
+      return String(w.databank[i] || '').slice(0, DATABANK_ENTRY_MAX_LEN);
+    },
+    connected: () => w.connected,
+    send: (data) => {
+      const s = String(data);
+      const len = /^[\x00-\xff]*$/.test(s) ? s.length : Buffer.byteLength(s);
+      if (!w.connected || len === 0 || len > BLE_TX_BUF_SIZE) return false;
+      w.sent.push(s);
+      return true;
+    },
     subscribe: (bits) => { if (!bgBits(bits)) return false; w.bgSubs |= bits; return true; },
     unsubscribe: (bits) => { if (!bgBits(bits)) return false; w.bgSubs &= ~bits; return true; },
     setTimeout: (fn, ms) => faceTimer(w, ms, fn, false),
@@ -129,9 +156,42 @@ function release(w, name) {
   if (w.active && (subsOf(w) & E.E_BUTTONS)) callHook(w, 'button', BUTTONS[name].id, 1, w.clock);
 }
 
+// The one-second tick is an internal timer (no slot id), so clearFace() keeps it.
+function startTick(w) {
+  if (w.tick) w.timers = w.timers.filter((t) => t !== w.tick);
+  const subscribed = (subsOf(w) & E.E_CLOCK_SECOND) !== 0;
+  w.tick = subscribed ? addTimer(w, 1000, () => callHook(w, 'clock_second'), true, undefined) : null;
+}
+
+function enterFace(w) {
+  startTick(w);
+  callHook(w, 'enter');
+}
+
+function bootScript(w) {
+  makeContext(w);
+  w.active = false;
+  vm.runInContext(w.code, w.ctx);
+  callHook(w, 'init');
+  w.active = true;
+  enterFace(w);
+}
+
+// Fresh script state; clock, databank, beeps and sent stay the same objects.
+function reboot(w) {
+  w.timers = [];
+  w.tick = null;
+  w.bgSubs = 0;
+  w.hold = { A: null, L: null };
+  w.disp = blankDisplay();
+  bootScript(w);
+}
+
 function wrap(w) {
   return {
-    ctx: w.ctx,
+    get ctx() { return w.ctx; },
+    databank: w.databank,
+    sent: w.sent,
     main: () => w.disp.main,
     day: () => w.disp.day,
     get colon() { return w.disp.colon; },
@@ -145,32 +205,38 @@ function wrap(w) {
     tap: (btn) => { press(w, btn); release(w, btn); },
     hold: (btn, ms) => { press(w, btn); fire(w, w.clock + ms); release(w, btn); },
     setActive: (on) => {
-      if (on) { w.active = true; callHook(w, 'enter'); return; }
+      if (on) { w.active = true; enterFace(w); return; }
       if (w.active) callHook(w, 'exit');
       w.timers = [];
+      w.tick = null;
       w.hold = { A: null, L: null };
       w.active = false;
     },
+    rx: (data) => {
+      if ((w.active && (subsOf(w) & E.E_BLE_RX)) || (w.bgSubs & E.E_BLE_RX)) callHook(w, 'ble_rx', data);
+    },
+    connect: (on) => {
+      w.connected = Boolean(on);
+      const bit = on ? E.E_BLE_CONNECT : E.E_BLE_DISCONNECT;
+      if ((w.active && (subsOf(w) & bit)) || (w.bgSubs & bit)) callHook(w, on ? 'ble_connect' : 'ble_disconnect');
+    },
+    reboot: () => reboot(w),
     minute: () => { if (w.bgSubs & E.E_CLOCK_MINUTE) callHook(w, 'clock_minute'); },
     hour: () => { if (w.bgSubs & E.E_CLOCK_HOUR) callHook(w, 'clock_hour'); },
     subscribed: (bit) => (w.bgSubs & bit) !== 0,
   };
 }
 
-function loadSource(code) {
-  const w = createWatch();
-  makeContext(w);
-  w.active = false;
-  vm.runInContext(code, w.ctx);
-  callHook(w, 'init');
-  w.active = true;
-  callHook(w, 'enter');
+function loadSource(code, opts = {}) {
+  const w = createWatch(opts);
+  w.code = code;
+  bootScript(w);
   return wrap(w);
 }
 
-function loadFace(file) {
+function loadFace(file, opts = {}) {
   const src = fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
-  return loadSource(src);
+  return loadSource(src, opts);
 }
 
 module.exports = { loadFace, loadSource };

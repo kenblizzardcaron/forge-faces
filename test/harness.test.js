@@ -128,3 +128,28 @@ test('loads multitimer', () => {
   const w = loadFace('multitimer.js');
   assert.equal(w.main().length, 6);
 });
+
+const SEC = 'var n = 0; const subscribe = E_CLOCK_SECOND; function clock_second() { n++; }';
+test('seconds tick on screen', () => { const w = loadSource(SEC); w.advance(3000); assert.equal(w.ctx.n, 3); });
+test('seconds stop off screen', () => {
+  const w = loadSource(SEC); w.setActive(false); w.advance(5000); assert.equal(w.ctx.n, 0);
+  w.setActive(true); w.advance(2000); assert.equal(w.ctx.n, 2);
+});
+test('seconds use no timer slot', () => {
+  const w = loadSource(SEC + 'function enter() { ids = [1, 2, 3, 4].map(() => Ollee.setTimeout(function () {}, 9)); } var ids;');
+  assert.deepEqual([...w.ctx.ids], [0, 1, 2, 3]);
+});
+test('databank reads live, 20 characters, undefined past 9', () => {
+  const w = loadSource('function d(i) { return Ollee.databank(i); }', { databank: ['A SQUAT 5x5 225 3:00 extra'] });
+  assert.equal(w.ctx.d(0), 'A SQUAT 5x5 225 3:00'); assert.equal(w.ctx.d(1), ''); assert.equal(w.ctx.d(10), undefined);
+  w.databank[1] = 'DIPS 8-4'; assert.equal(w.ctx.d(1), 'DIPS 8-4');
+});
+test('bluetooth: send only when connected, rx and connect hooks', () => {
+  const w = loadSource('var got = ""; const subscribe = E_BLE_RX + E_BLE_CONNECT; function ble_connect() { got += "c"; } function ble_rx(d) { got += d; ok = Ollee.send("hi"); } var ok;');
+  w.rx('1'); assert.equal(w.ctx.ok, false); w.connect(true); w.rx('2');
+  assert.equal(w.ctx.got, '1c2'); assert.deepEqual(w.sent, ['hi']);
+});
+test('reboot clears script state, keeps the databank', () => {
+  const w = loadSource('var n = 0; function a_short() { n++; } const subscribe = E_A_SHORT;', { databank: ['x'] });
+  w.tap('A'); w.reboot(); assert.equal(w.ctx.n, 0); assert.equal(w.databank[0], 'x');
+});
