@@ -18,6 +18,7 @@
 
 - Branch `swolee`. No pushes 9 AM–5 PM MT, Mon–Fri. No PRs.
 - ES5: `var` and `function` (only `subscribe` is `const`). Hooks are top-level functions. **No regular expressions**, no `setInterval`.
+- Espruino runs code as it reads it, so functions aren't hoisted: nothing at top level may call a function declared below it. No labels, and keep a `return` value on the `return` line.
 - `swolee.min.js` ≤ **6900 bytes** in this phase.
 - An uncaught error disables the face: no databank text may ever throw.
 - Property names aren't shortened by the minifier, so a line uses only the one-letter keys below.
