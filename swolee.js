@@ -23,39 +23,39 @@ function dur(t) {
   s = t.length - i == 3 ? whole(t.slice(i + 1)) : -1;
   return m < 0 || s < 0 || s > 59 ? -1 : m * 60 + s;
 }
+// Weight or step number: digit first, then only digits, '.', ',' (a decimal point) and LBKGS; else -1.
+function num(t) {
+  var k, ok = whole(t.charAt(0)) >= 0;
+  for (k = 0; ok && k < t.length; k++) ok = '0123456789.,LBKGS'.indexOf(t.charAt(k)) >= 0;
+  return ok ? parseFloat(t.split(',').join('.')) : -1;
+}
 // A plan token starts with a digit and holds an X, a comma or a dash.
 function isPlan(t) {
   return !!t && whole(t.charAt(0)) >= 0 && (t.indexOf('X') >= 0 || t.indexOf(',') >= 0 || t.indexOf('-') >= 0);
 }
 // Sets for a plan token, or null past a limit. m: last set is max reps; t: timed.
 function plan(p) {
-  var r = [], m = 0, tm = 0, x, n, k, v, a, b;
+  var x, n, v, a, b, k, r = [], m = 0, tm = 0, lim = 99;
   if (p.indexOf(',') >= 0) {
-    x = p.split(',');
-    if (x.length < 2 || x.length > 39) return null;
-    for (k = 0; k < x.length; k++) {
-      v = whole(x[k]);
-      if (v < 1 || v > 99) return null;
-      r.push(v);
-    }
+    r = p.split(',').map(whole);
+    if (r.length < 2 || r.length > 39) return null;
   } else if (p.indexOf('X') >= 0) {
     x = p.split('X');
     n = whole(x[0]);
     if (x.length != 2 || n < 1 || n > 39) return null;
     v = x[1];
-    if (v.slice(-1) == 'S') { tm = 1; v = v.slice(0, -1); }
+    if (v.slice(-1) == 'S') { tm = 1; lim = 3599; v = v.slice(0, -1); }
     else if (v.slice(-1) == '+') { m = 1; v = v.slice(0, -1); }
     v = whole(v);
-    if (v < 1 || v > (tm ? 3599 : 99)) return null;
     for (k = 0; k < n; k++) r.push(v);
   } else {
     x = p.split('-');
     a = whole(x[0]);
     b = whole(x[1]);
-    n = Math.abs(a - b) + 1;
-    if (x.length != 2 || a < 1 || b < 1 || a > 99 || b > 99 || n > 10) return null;
-    for (k = 0; k < n; k++) r.push(a < b ? a + k : a - k);
+    if (x.length != 2 || a < 0 || b < 0 || Math.abs(a - b) > 9) return null;
+    for (k = 0; k <= Math.abs(a - b); k++) r.push(a < b ? a + k : a - k);
   }
+  for (k = 0; k < r.length; k++) if (r[k] < 1 || r[k] > lim) return null;
   return { r: r, m: m, t: tm };
 }
 // One databank line as a plain object, or null when it breaks a rule. Limits are checked here so no text can throw later.
@@ -63,6 +63,7 @@ function parseLine(text) {
   var raw = String(text).toUpperCase().split(' '), tk = [], i = 0, k, c, nm, s = 0, day = '', pl, q, v, g = -1, cl = 0, w = 0, st = 0;
   for (k = 0; k < raw.length; k++) if (raw[k]) tk.push(raw[k]);
   if (tk[0] && tk[0].length == 1 && tk[0] >= 'A' && tk[0] <= 'G' && !isPlan(tk[1])) day = tk[i++];
+  if (tk[i] == '&') { s = 1; i++; }
   nm = tk[i] || '';
   if (nm.charAt(0) == '&') { s = 1; nm = nm.slice(1); }
   c = nm.charAt(0);
@@ -75,9 +76,9 @@ function parseLine(text) {
   for (k++; k < tk.length; k++) {
     q = tk[k];
     if (q.charAt(0) == '@') { v = dur(q.slice(1)); if (v >= 0 && v <= 3599) { g = v; cl = 1; } }
-    else if (q.charAt(0) == '+') { v = whole(q.slice(1)); if (v >= 0 && v <= 99) st = v; }
+    else if (q.charAt(0) == '+') { v = num(q.slice(1)); if (v >= 0 && v <= 99) st = v; }
     else if ((v = dur(q)) >= 0) { if (v <= 3599) g = v; }
-    else if (whole(q.charAt(0)) >= 0) { v = parseFloat(q); if (v <= 999.5) w = v; }
+    else if ((v = num(q)) >= 0) { if (v <= 999.5) w = v; }
   }
   return { n: nm, d: day, s: s, r: pl.r, m: pl.m, t: pl.t, w: w, g: g, c: cl, p: st };
 }
