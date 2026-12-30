@@ -424,7 +424,7 @@ test('just the bar, and bodyweight', () => {
 
 **Files:** Modify: `swolee.js`. Test: `test/swolee-free.test.js`
 
-**Interfaces:** Produces `count` (free sets) and `freeRest` (seconds, starts at `cfg.rest`). In FREE, A counts a set and starts a normal REST that returns to FREE; L picks the next longer of 30, 60, 90, 120, 180, 300 (then 30 again) and flashes it; hold L zeroes the count. With `cfg.quiet`, `cue()` turns the light on for 200 ms instead of beeping, off-screen alerts are silent, and `exit()` turns the light off.
+**Interfaces:** Produces `count` (free sets) and `freeRest` (seconds; 0 means `cfg.rest`). With no plan, `openDay()` puts one stand-in line in `ex` (no sets, weight 0, timed), so no screen or button ever reads a missing exercise. In FREE, A counts a set and starts a normal REST that returns to FREE; L picks the next longer of 30, 60, 90, 120, 180, 300 (then 30 again) and flashes it; hold L zeroes the count. With `cfg.quiet`, `cue()` turns the light on for 200 ms instead of beeping, off-screen alerts are silent, and `exit()` turns the light off.
 
 - [ ] **Step 1:** Write failing tests:
 
@@ -436,6 +436,15 @@ test('free lifting counts sets and rests', () => {
   w.tap('L'); assert.equal(w.main(), ' 200  '); assert.equal(w.colon, true);
   w.tap('A'); assert.equal(w.main(), ' 200  '); assert.equal(w.day(), ' 2');
   w.advance(120000); w.hold('L', 1600); assert.equal(w.day(), ' 0');
+});
+test('every button is safe in a free-lifting rest', () => {
+  const w = load([]); w.tap('A'); w.advance(3000);
+  w.tap('L'); w.hold('A', 1100); w.hold('L', 1600); assert.equal(w.ctx.mode, w.ctx.REST); assert.equal(w.day(), ' 0');
+  w.tap('A'); assert.equal(w.main(), ' FrEE ');
+});
+test('a line added later is picked up, and the count survives leaving', () => {
+  const w = load([]); w.tap('A'); w.advance(90000); w.setActive(false); w.setActive(true); assert.equal(w.day(), ' 1');
+  w.databank[0] = 'ROW 3x8'; w.setActive(false); w.setActive(true); assert.equal(w.main(), '   rOW');
 });
 test('rest length wraps', () => {
   const w = load(['=LB 45 180']); w.tap('L'); assert.equal(w.main(), ' 500  '); w.tap('L'); assert.equal(w.main(), ' 030  ');
