@@ -9,6 +9,8 @@ var longFired = 0, flashTicks = 0, flashMain = '', flashDay = '', flashPM = fals
 // The set in hand: reps on READY, the rest's end in whole seconds, the exercise logged last, and when (ms).
 // clock0 is when A started the group, in whole seconds; clock lines rest from it.
 var reps = 0, endAt = 0, lastEx = 0, loggedAt = 0, cueLast = 9, clock0 = 0;
+// rolling is 1 once A has started a timed set; last is the workout just finished, for a later screen.
+var rolling = 0, last = null;
 
 // Whole number from digits only; '', signs, spaces and dots give -1.
 function whole(t) {
@@ -178,8 +180,8 @@ function draw() {
   var e = ex[cur];
   if (flashTicks) show(flashMain, flashDay, flashPM);
   else if (mode == PICK) show(lcdName(e.n), cur + 1);
-  else if (mode == READY) show(lift(e.w, reps), e.l.length + 1, e.w % 1 > 0);
-  else if (mode == REST) show(mss(endAt - sec()), e.l.length + 1, false, true, true);
+  else if (mode == READY) show(e.t ? mss(reps) : lift(e.w, reps), e.l.length + 1, e.w % 1 > 0, e.t == 1);
+  else if (mode == REST || mode == WORK) show(mss(endAt - sec()), e.l.length + 1, false, true, mode == REST);
   else show(mode == REVIEW ? ' donE ' : ' FrEE ', '');
 }
 // Holds a screen for two clock seconds; a button release or exit() ends it sooner.
@@ -218,21 +220,28 @@ function cue(left) {
 function clock_second() {
   var ended = flashTicks == 1;
   if (flashTicks) flashTicks--;
-  if (mode == REST) {
+  if (mode == REST || mode == WORK) {
     cue(endAt - sec());
     if (endAt <= sec()) phaseEnd();
   } else if (!ended) return;
   draw();
 }
+// A timed set runs its planned seconds (reps) from t; a new work phase clears the beep memory.
+function startWork(t) {
+  mode = WORK; endAt = t + reps; cueLast = 9;
+}
 // READY shows the next set of cur with its planned reps; t is the second it became ready.
+// While rolling, a timed set starts at t by itself.
 function ready(t) {
   var e = ex[cur];
   reps = e.r[e.l.length];
   mode = READY;
+  if (e.t && rolling) startWork(t);
 }
 // A starts the group at its exercise with the fewest logged sets among those with sets left.
 function startEx() {
   var g = groupOf(cur), k, best = -1;
+  rolling = 0;
   for (k = g[0]; k <= g[1]; k++) {
     if (ex[k].l.length < ex[k].r.length && (best < 0 || ex[k].l.length < ex[best].l.length)) best = k;
   }
@@ -246,17 +255,18 @@ function proceed(t) {
   if (ex[cur].l.length || (cur >= g[0] && cur <= g[1])) ready(t);
   else mode = PICK;
 }
-// Ends the current REST at endAt.
+// Ends the current REST at endAt, or a WORK phase with its full planned seconds, logged from endAt so times don't drift.
 function phaseEnd() {
   if (mode == REST) proceed(endAt);
+  else if (mode == WORK) logSet(reps, endAt);
 }
-// Logs a set at the exercise's weight; the rest or next step is decided in afterSet.
-function logSet(n) {
+// Logs a set at the exercise's weight, ending at t; the rest or next step is decided in afterSet.
+function logSet(n, t) {
   var e = ex[cur];
   e.l.push([n, e.w]);
   lastEx = cur;
   loggedAt = new Date().getTime();
-  afterSet(sec());
+  afterSet(t);
 }
 // After a logged set at t: a later exercise in the group owing a set goes at once; else the group rests by its last line.
 function afterSet(t) {
@@ -278,6 +288,7 @@ function finish() {
   var k, logged = 0;
   for (k = 0; k < ex.length; k++) logged += ex[k].l.length;
   if (!logged) { openDay(day); return; }
+  last = { d: days[day], x: ex };
   mode = REVIEW;
   flash(' donE ', '');
 }
@@ -297,10 +308,14 @@ function button(b, e) {
   flashTicks = 0;
   if (b == B_L) {
     if (mode == PICK) cur = nextEx(cur);
-    else if (mode == READY) reps = step(reps, ex[cur], ex[cur].l.length);
-    else if (mode == REST) fixSet();
+    else if (mode == READY && !ex[cur].t) reps = step(reps, ex[cur], ex[cur].l.length);
+    else if (mode == REST && !ex[lastEx].t) fixSet();
   } else if (mode == PICK) startEx();
-  else if (mode == READY) logSet(reps);
+  else if (mode == READY) {
+    if (ex[cur].t) { rolling = 1; startWork(sec()); }
+    else logSet(reps, sec());
+  }
+  else if (mode == WORK) logSet(reps - (endAt - sec()), sec());
   else if (mode == REST) proceed(sec());
   draw();
 }
