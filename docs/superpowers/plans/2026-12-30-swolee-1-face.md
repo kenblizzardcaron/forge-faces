@@ -49,7 +49,7 @@
 - `test/swolee-helpers.js`: `load(lines) -> w` = `loadFace('swolee.js', { databank: lines })`
 - `test/swolee-lines.json`: `[{ "line": "...", "want": null | {line} }]`. The web app will run the same file.
 
-Rules the cases can't show on their own: tokens split on spaces, blanks dropped, upper-cased. A lone `A`–`G` first token is the day, unless the next token is already a PLAN. The name is the first word after it and must start with a letter (after an optional `&`); extra words before the PLAN are ignored. After the PLAN, a token starting `@` is a clock start, `+` a step, one `dur()` accepts is the rest, one starting with a digit is the weight (`parseFloat`), and anything else is ignored. Limits, else `null`: 1–39 sets, 1–99 reps, 1–3599 timed seconds; a range has at most 10 sets. Weight is 0–999.5, rest 0–3599, step 0–99; out of range means the token is ignored.
+Rules the cases can't show on their own: tokens split on spaces, blanks dropped, upper-cased. A lone `A`–`G` first token is the day, unless the next token is already a PLAN. The name is the first word after it and must start with a letter (after an optional `&`); extra words before the PLAN are ignored. After the PLAN, a token starting `@` is a clock start, `+` a step, one `dur()` accepts is the rest, one starting with a digit is the weight (`parseFloat`), and anything else is ignored. Limits, else `null`: 1–39 sets, 1–99 reps, 1–3599 timed seconds; a range has at most 10 sets, and a timed plan can't end in `+`. Weight is 0–999.5, rest 0–3599, step 0–99; out of range means the token is ignored.
 
 - [ ] **Step 1:** Write `swolee-lines.json` with these cases, each `want` spelled out in full:
 
@@ -109,7 +109,8 @@ test("other people's databank lines are ignored", () => {
 **Interfaces:** Produces
 - `lcdName(n) -> string[6]`: `B D N R` in lower case, the rest upper; 4 and 5 letters start at cell 1, others right-align (`' SQUAT'`, `' dIPS '`, `'   rOW'`)
 - `lift(w, reps)` → `'225  5'`, `'     8'` for bodyweight, weight floored; `mss(s)` → `' 130  '`; `sec()` = `Math.round(new Date().getTime() / 1000)`
-- `flash(main, dayText, colon)`: shows for 2 s; any button release ends it and still acts, except the release of a hold, which does nothing at all
+- `flash(main, dayText, colon)`: stays until the second `clock_second()` after it (1–2 s) or `exit()`; any button release ends it and still acts, except the release of a hold, which does nothing at all
+- `nextEx(i) -> index`: the next exercise of the day after `i`, wrapping, that still has sets to do; `i` itself if there's no other. L on PICK uses it, so PICK never shows a finished exercise
 - `draw()`; `button(b, e)`, `a_long()`, `l_long()` with a `longFired` bitmask as in `fastzone.js`
 
 - [ ] **Step 1:** Write failing tests:
@@ -136,7 +137,7 @@ test('formats', () => {
 ```
 
 - [ ] **Step 2:** Run `node --test test/swolee-pick.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement. With more than one day, `enter()` also flashes the day. PM is lit whenever the weight on screen has a half. Run again. Expected: PASS.
+- [ ] **Step 3:** Implement. With more than one day, `openDay()` flashes the day it opened. PM is lit whenever the weight on screen has a half. Run again. Expected: PASS.
 - [ ] **Step 4:** Commit `swolee: pick screen and formatting`.
 
 ### Task 4: Straight sets, rest and beeps
@@ -144,7 +145,9 @@ test('formats', () => {
 **Files:** Modify: `swolee.js`. Test: `test/swolee-sets.test.js`
 
 **Interfaces:** Produces `reps` (the count on the READY screen), `endAt` (whole seconds), `lastEx` (index of the exercise logged last), and
-- `startEx()`, `ready(t)`, `logSet(n)`, `afterSet(t)`, `phaseEnd()` (ends the current REST or WORK at `endAt`), `cue(left)`, `finish()`
+- `startEx()`, `ready(t)`, `logSet(n)`, `afterSet(t)`, `phaseEnd()` (ends the current REST or WORK at `endAt`), `cue(left)`
+- `finish()`: with sets logged, `mode = REVIEW` and flash ` donE ` (until Task 8, REVIEW just keeps drawing ` donE `); with none, `openDay(day)`
+- During REST, `cur` is already the exercise that comes next
 - `step(n, line, i) -> n`: the count after one L press on set `i`: one fewer, below 0 goes to plan + 10; on a max-rep line's last set one more, past plan + 10 goes to 0
 
 - [ ] **Step 1:** Write failing tests:
@@ -194,9 +197,9 @@ test('next exercise after the last rest, then done', () => {
 
 **Files:** Modify: `swolee.js`. Test: `test/swolee-groups.test.js`
 
-**Interfaces:** Produces `groupOf(i) -> [first, last]` (a line plus the `s: 1` lines after it) and `clock0` (when the group's first set was started, whole seconds). Changes `startEx()` to begin at the group's exercise with the fewest logged sets, and `afterSet(t)` as below.
+**Interfaces:** Produces `groupOf(i) -> [first, last]` (a line plus the `s: 1` lines after it) and `clock0` (when the group's first set was started, whole seconds). Changes `startEx()` to begin at the group's exercise with the fewest logged sets among those with sets left, and `afterSet(t)` as below.
 
-`afterSet(t)`: if a later exercise in the group still owes a set in this round, go to it with no rest. Otherwise rest by the group's **last** line, then go to the first exercise in the group with sets left, or the next unfinished exercise of the day, or `finish()` with no rest. For a clock line the rest ends at `clock0 + rounds done × g`; if that has passed, the next set is ready at once.
+`afterSet(t)`: if a later exercise in the group still owes a set in this round, go to it with no rest. Otherwise rest by the group's **last** line, then go to the first exercise in the group with sets left, or `nextEx()`, or `finish()` with no rest when every exercise is done. A round is done when the set just logged was its last, so rounds done = that exercise's logged sets. For a clock line the rest ends at `clock0 + rounds done × g`; if that has passed, the next set is ready at once.
 
 - [ ] **Step 1:** Write failing tests:
 
@@ -231,7 +234,7 @@ test('sets on the clock keep their starts, early or late', () => {
 
 **Files:** Modify: `swolee.js`. Test: `test/swolee-timed.test.js`
 
-**Interfaces:** Produces `startWork(t)`. READY for a timed line shows its time with the colon. A starts it; after that the group's rests and sets roll on by themselves. A during WORK logs the seconds done so far. L does nothing on a timed set. `finish()` stores `last = { d: day letter, x: ex }`; `last` is `null` before the first.
+**Interfaces:** Produces `startWork(t)` and `rolling` (1 once A has started a timed set, 0 again in `startEx()`; `ready(t)` on a timed line calls `startWork(t)` when it's 1). READY for a timed line shows its time with the colon. A starts it; after that the group's rests and sets roll on by themselves. A during WORK logs the seconds done so far. L does nothing on a timed set. `finish()` stores `last = { d: day letter, x: ex }`; `last` is `null` before the first.
 
 - [ ] **Step 1:** Write failing tests:
 
@@ -258,7 +261,7 @@ test('A stops a hold early and logs it', () => {
 
 **Files:** Modify: `swolee.js`. Test: `test/swolee-offscreen.test.js`
 
-**Interfaces:** Produces `catchUp() -> 1 | 0`, which runs `phaseEnd()` while a REST or WORK is due (each phase starts when the last one ended, not now), and `syncSubs()`, which holds `Ollee.subscribe(E_CLOCK_MINUTE)` only during REST or WORK. `clock_minute()` off screen beeps once if `catchUp()` did anything. `enter()` rereads the databank only when no set is logged in the current workout, then catches up without a beep.
+**Interfaces:** Produces `catchUp() -> 1 | 0`, which runs `phaseEnd()` while a REST or WORK is due (each phase starts when the last one ended, not now), and `syncSubs()`, which holds `Ollee.subscribe(E_CLOCK_MINUTE)` only during REST or WORK. `clock_minute()` off screen beeps once if `catchUp()` did anything. `enter()` rereads the databank only in PICK or FREE with no set logged, keeping the chosen `day`; then it catches up without a beep.
 
 - [ ] **Step 1:** Write failing tests:
 
@@ -298,8 +301,8 @@ test('a reboot starts over from the databank', () => {
 
 **Interfaces:** Produces `menu` (-1 closed, 0 up, 1 down, 2 next, 3 finish), an overlay: rests keep running under it. `page` indexes the review. Weight steps are 5, or 2.5 with `cfg.kg`, on `ex[cur].w`, held within 0–999.
 
-- Menu screens: day ` U` or ` d` with the weight right-aligned (`   225`); ` nEHt `; ` End  `. It opens from READY, REST and WORK.
-- Review pages, per exercise with logged sets: its name (day digits = its place), each set (day digits = set number), then ` nE` + next weight in 3 cells if `p` > 0 and every planned set reached its reps. A, or L past the last page, leaves: `readPlan()`, then the day after the one finished.
+- Menu screens: day ` U` or ` d` with the weight right-aligned (`   225`); ` nEHt `; ` End  `. It opens from READY, REST and WORK, and from PICK once a set is logged in this workout. `finish()` closes it.
+- Review pages, per exercise with logged sets: its name (day digits = its place), each set (day digits = set number), then ` nE` + next weight in 3 cells if `p` > 0 and every planned set reached its reps. A, or L past the last page, leaves: `readPlan()`, then the day after `last.d` (the first day if that letter is gone). Hold L on PICK with nothing logged opens the review of `last`, or flashes `no LOG`.
 
 - [ ] **Step 1:** Write failing tests. `menu.test.js`:
 
@@ -341,6 +344,10 @@ test('finishing early still reviews what was done', () => {
 test('then the next day; hold L brings the review back', () => {
   const w = load(['A SQUAT 1x5 225', 'B ROW 1x8']); w.tap('A'); w.tap('A'); w.advance(2000); w.tap('A');
   assert.equal(w.ctx.ex[0].n, 'ROW'); w.advance(2000); w.hold('L', 1600); assert.equal(w.main(), ' SQUAT');
+});
+test('hold L between exercises opens the menu, not the old review', () => {
+  const w = load(['SQUAT 1x5 225 9s', 'ROW 1x8']); w.tap('A'); w.tap('A'); w.advance(9000); assert.equal(w.main(), '   rOW');
+  w.hold('L', 1600); assert.equal(w.day(), ' U'); assert.equal(w.ctx.ex[0].l.length, 1);
 });
 test('no workout yet', () => { const w = load(['ROW 1x8']); w.hold('L', 1600); assert.equal(w.main(), 'no LOG'); });
 ```
