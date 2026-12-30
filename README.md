@@ -14,7 +14,7 @@ Custom watch faces for the [Ollee Watch](https://www.olleewatch.com), written fo
 
 The hosted emulator links are the easiest way to share a face. To put one on the watch (Forge Beta 2), get its `.min.js` onto your phone and load it in the Ollee Watch app under **Settings > Forge Apps > Load from file**, then send it to Forge A, B or C; see Ollee's [Deploying to your watch](https://github.com/olleewatch/forge_emulator/blob/main/docs/guides/deploying-to-watch.md).
 
-**Hosted:** open a face's **Open in emulator** link above, then click **Run**. The link loads the face into the editor but doesn't start it.
+**Hosted:** open a face's **Open in emulator** link above, on a phone or a computer. The face starts by itself. After changing the databank there, press **M** twice to leave the face and come back.
 
 **Local copy of the [Forge emulator](https://github.com/olleewatch/forge_emulator):**
 
@@ -35,6 +35,7 @@ To bake your own defaults into a personal build, put them in a `local.json` (git
 - `upstream/` is a submodule pinned to an upstream commit; `patches/*.patch` are applied on top, in order, by `tools/build-site.sh`.
 - [`0001-touch-support.patch`](patches/0001-touch-support.patch): press and hold the on-screen buttons on phones and tablets (upstream [PR #2](https://github.com/olleewatch/forge_emulator/pull/2)).
 - [`0002-face-url-param.patch`](patches/0002-face-url-param.patch): `?face=<name>` preloads `faces/<name>.js`, with its prebuilt `.min.js` in the minified tab, e.g. [`?face=multitimer`](https://kenblizzardcaron.github.io/forge-faces/?face=multitimer) or [`?face=repladder`](https://kenblizzardcaron.github.io/forge-faces/?face=repladder).
+- [`0003-phone-layout.patch`](patches/0003-phone-layout.patch): a one-column layout with large buttons on phones, and `?face=` links that open with the face running.
 - A weekly build runs against upstream `main`. If a patch stops applying, the build fails and the last good site stays up: rebase the patch, or delete it once upstream has the change.
 - To add a patch: edit in `upstream/`, then `git -C upstream diff > patches/000N-name.patch` and `git -C upstream checkout .`.
 

@@ -1,0 +1,101 @@
+From 928f0197c68198961e3a34d0b7b56bc6a63b613d Mon Sep 17 00:00:00 2001
+From: Ken Blizzard-Caron <ken@blizzardcaron.com>
+Date: Wed, 30 Dec 2026 14:46:51 -0700
+Subject: [PATCH] Phone layout; ?face= links open running
+
+One column with the watch and large buttons first, and a viewport so phones don't
+shrink the desktop page. A pressed class shows touches, since canceling the touch
+also cancels :active. A ?face= link now starts the face from its built script.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Dm5e67WR95psCv1WxbwRtX
+---
+ index.html |  1 +
+ js/app.js  | 14 +++++++++++---
+ style.css  | 22 +++++++++++++++++++++-
+ 3 files changed, 33 insertions(+), 4 deletions(-)
+
+diff --git a/index.html b/index.html
+index df48931..affbb4c 100644
+--- a/index.html
++++ b/index.html
+@@ -2,6 +2,7 @@
+ <html lang="en">
+ <head>
+ <meta charset="UTF-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Forge Emulator</title>
+ <link rel="icon" href="ow-forge-icon.ico" type="image/x-icon">
+ <link rel="stylesheet" href="style.css">
+diff --git a/js/app.js b/js/app.js
+index 33046fb..8da3976 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -365,6 +365,8 @@ function loadFaceScript(face) {
+       loadEditorScript(source, `${face}.js`);
+       editorMinified.value = built;
+       minifiedSourceSnapshot = source;
++      // A shared link opens the face running, as built for the watch.
++      runScript(built);
+     })
+     .catch((e) => {
+       logError(`Couldn't load face "${face}": ${e.message}`);
+@@ -628,9 +630,15 @@ function bindPressRelease(el, press, release) {
+   el.addEventListener('mousedown', press);
+   el.addEventListener('mouseup', release);
+   el.addEventListener('mouseleave', release);
+-  el.addEventListener('touchstart', (e) => { e.preventDefault(); press(); }, { passive: false });
+-  el.addEventListener('touchend', (e) => { e.preventDefault(); release(); }, { passive: false });
+-  el.addEventListener('touchcancel', release);
++  // Canceling the touch also cancels :active, so a class shows the press.
++  const touch = (down) => (e) => {
++    if (e.cancelable) e.preventDefault();
++    el.classList.toggle('pressed', down);
++    (down ? press : release)();
++  };
++  el.addEventListener('touchstart', touch(true), { passive: false });
++  el.addEventListener('touchend', touch(false), { passive: false });
++  el.addEventListener('touchcancel', touch(false));
+ }
+ 
+ function createHoldableButton({ el, holdMs, shortBit, shortHook, longBit, longHook, btnConst, setVisual, setHold }) {
+diff --git a/style.css b/style.css
+index e2f3933..4042211 100644
+--- a/style.css
++++ b/style.css
+@@ -127,7 +127,7 @@ h1 { margin: 0 0 4px; font-size: 20px; }
+   -webkit-touch-callout: none;
+   touch-action: none;
+ }
+-.phys-btn:active { background: #3d4250; }
++.phys-btn:active, .phys-btn.pressed { background: #3d4250; }
+ .phys-btn:disabled { opacity: 0.4; cursor: default; }
+ 
+ .phys-btn-tilt { font-size: 11px; }
+@@ -562,3 +562,23 @@ button:disabled { opacity: 0.4; cursor: default; }
+ .review-listing dt { color: #9aa0a6; }
+ .review-listing dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+ .review-exit-btn { margin-left: auto; }
++
++/* Phones: one column, the watch and big buttons first, the intro text last. */
++@media (max-width: 760px) {
++  body { padding: 12px; display: flex; flex-direction: column; }
++  .title { font-size: 20px; margin-bottom: 12px; }
++  .title-logo { height: 36px; }
++  .site-link, .subtitle { order: 1; margin: 16px 0 0; }
++  .layout { flex-direction: column; flex-wrap: nowrap; }
++  .face-panel, .panel-section, .editor-panel { width: 100%; min-width: 0; }
++  .panel-section:has(.ble-row), .panel-section:has(.clock-row) { order: 1; }
++  .watchface { width: min(320px, calc(100vw - 36px)); height: auto; aspect-ratio: 1; }
++  .controls { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; width: 100%; max-width: 420px; }
++  .phys-btn { grid-column: span 2; width: 100%; height: 76px; border-radius: 16px; font-size: 24px; }
++  .phys-btn-tilt { grid-column: span 3; height: 48px; font-size: 14px; }
++  .phys-btn.pressed { background: #F87029; color: #1b1d21; }
++  button, select, .databank-details summary { min-height: 44px; }
++  .databank-details summary { padding: 12px; font-size: 16px; }
++  /* Below 16px, Safari on iPhone zooms in when a field gets the focus. */
++  .face-panel input[type="text"], .editor-panel input[type="text"], select, #editor, #editor-minified, .code-editor-highlight { font-size: 16px; }
++}
+-- 
+2.39.5
+
