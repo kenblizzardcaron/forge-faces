@@ -3,7 +3,7 @@
 const subscribe = E_BUTTONS + E_A_LONG + E_L_LONG + E_CLOCK_SECOND;
 var settings = { kg: 0, bar: 45, rest: 90, quiet: 0 };
 var PICK = 0, READY = 1, REST = 2, WORK = 3, REVIEW = 4, FREE = 5, mode = PICK;
-var plan = [], days = [''], day = 0, ex = [], cur = 0, cfg = copy(settings);
+var plan = [], days = [''], day = 0, ex = [], cur = 0, cfg = settings;
 
 // Whole number from digits only; '', signs, spaces and dots give -1.
 function whole(t) {
