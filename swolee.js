@@ -5,7 +5,9 @@ var settings = { kg: 0, bar: 45, rest: 90, quiet: 0 };
 var PICK = 0, READY = 1, REST = 2, WORK = 3, REVIEW = 4, FREE = 5, mode = PICK;
 var plan = [], days = [''], day = 0, ex = [], cur = 0, cfg = settings;
 // longFired is a bitmask by button id; a flash holds its screen for flashTicks more seconds.
-var longFired = 0, flashTicks = 0, flashMain = '', flashDay = '', flashPM = false;
+var longFired = 0, flashTicks = 0, flashMain = '', flashDay = '', flashPM = false, flashColon = false;
+// Free lifting (no plan): count is the sets, freeRest the chosen rest in seconds (0 means cfg.rest).
+var count = 0, freeRest = 0;
 // The set in hand: reps on READY, the rest's end in whole seconds, the exercise logged last, and when (ms).
 // clock0 is when A started the group, in whole seconds; clock lines rest from it.
 var reps = 0, endAt = 0, lastEx = 0, loggedAt = 0, cueLast = 9, clock0 = 0;
@@ -147,6 +149,7 @@ function openDay(i) {
   for (k = 0; k < plan.length; k++) {
     if (plan[k].d == days[day]) { e = copy(plan[k]); e.l = []; ex.push(e); }
   }
+  if (!plan.length) ex.push({ n: '', d: '', s: 0, r: [], m: 0, t: 1, w: 0, g: -1, c: 0, p: 0, l: [] });
   cur = 0;
   mode = plan.length ? PICK : FREE;
   if (days.length > 1) flash('   dAY', days[day] ? ' ' + lc(days[day]) : '');
@@ -193,15 +196,15 @@ function show(main, day, pm, colon, lap) {
 // The screen for the current mode; a flash replaces it until its ticks run out.
 function draw() {
   var e = ex[cur], pg;
-  if (flashTicks) show(flashMain, flashDay, flashPM);
+  if (flashTicks) show(flashMain, flashDay, flashPM, flashColon);
   else if (menu >= 0 && menu < 2) show(pad(Math.floor(e.w), 6), menu ? ' d' : ' U', e.w % 1 > 0);
   else if (menu >= 0) show(menu == 2 ? ' nEHt ' : ' End  ', '');
   else if (plate >= 0 && (pg = plates(e.w)[plate])) show(pad(pg[0] == 2.5 ? 2 : pg[0] == 1.25 ? '1 25' : pg[0], 6), pad(pg[1], 2), pg[0] == 2.5, false, plateOff);
   else if (mode == REVIEW) show.apply(null, pageAt(page));
   else if (mode == PICK) show(lcdName(e.n), cur + 1);
   else if (mode == READY) show(e.t ? mss(reps) : lift(e.w, reps), e.l.length + 1, e.w % 1 > 0, e.t == 1);
-  else if (live()) show(mss(endAt - sec()), e.l.length + 1, false, true, mode == REST);
-  else show(' FrEE ', '');
+  else if (live()) show(mss(endAt - sec()), plan.length ? e.l.length + 1 : count, false, true, mode == REST);
+  else show(' FrEE ', count);
   syncSubs();
 }
 // A rest or work phase is running: the only mode with a clock to count.
@@ -224,8 +227,8 @@ function loggedSets() {
   return n;
 }
 // Holds a screen for two clock seconds; a button release or exit() ends it sooner.
-function flash(main, dayText, pm) {
-  flashTicks = 2; flashMain = main; flashDay = dayText; flashPM = pm;
+function flash(main, dayText, pm, colon) {
+  flashTicks = 2; flashMain = main; flashDay = dayText; flashPM = pm; flashColon = colon;
 }
 // The next exercise after i that still has sets to do; i itself when there is no other.
 function nextEx(i) {
@@ -252,7 +255,8 @@ function step(n, line, i) {
 function cue(left) {
   if (left > 3 || left == cueLast) return;
   cueLast = left;
-  if (left > 0) Ollee.beepShort();
+  if (cfg.quiet) { Ollee.led_on(); Ollee.setTimeout(function () { Ollee.led_off(); }, 200); }
+  else if (left > 0) Ollee.beepShort();
   else Ollee.beep();
 }
 // Ticks a flash down, counts a rest, and redraws only when the screen changes.
@@ -268,7 +272,7 @@ function clock_second() {
 // Off screen, a due phase ends here with one beep; on screen clock_second does it.
 function clock_minute() {
   if (Ollee.active()) return;
-  if (catchUp()) Ollee.beep();
+  if (catchUp() && !cfg.quiet) Ollee.beep();
   syncSubs();
 }
 // A timed set runs its planned seconds (reps) from t; a new work phase clears the beep memory.
@@ -297,7 +301,8 @@ function startEx() {
 // The screen once a rest is over at t: READY if cur has sets logged or is in the group just rested, else PICK.
 function proceed(t) {
   var g = groupOf(lastEx);
-  if (ex[cur].l.length || (cur >= g[0] && cur <= g[1])) ready(t);
+  if (!plan.length) mode = FREE;
+  else if (ex[cur].l.length || (cur >= g[0] && cur <= g[1])) ready(t);
   else mode = PICK;
 }
 // Ends the current REST at endAt, or a WORK phase with its full planned seconds, logged from endAt so times don't drift.
@@ -376,10 +381,12 @@ function button(b, e) {
     if (b == B_L) page++;
     if (b == B_A || !pageAt(page)) { readPlan(); openDay(days.indexOf(last.d) + 1); }
   } else if (b == B_L) {
-    if (mode == PICK) cur = nextEx(cur);
+    if (mode == FREE) pickRest();
+    else if (mode == PICK) cur = nextEx(cur);
     else if (mode == READY && !ex[cur].t) reps = step(reps, ex[cur], ex[cur].l.length);
     else if (mode == REST && !ex[lastEx].t) fixSet();
   } else if (mode == PICK) startEx();
+  else if (mode == FREE) freeSet();
   else if (mode == READY) {
     if (ex[cur].t) { rolling = 1; startWork(sec()); }
     else logSet(reps, sec());
@@ -395,6 +402,19 @@ function menuDo() {
   else if (menu == 1) e.w = Math.max(0, e.w - st);
   else if (menu == 2) { cur = nextEx(cur); mode = PICK; menu = -1; }
   else finish();
+}
+// Free lifting: L picks the next longer rest than the current one (30 after the longest) and flashes it.
+function pickRest() {
+  var v = [30, 60, 90, 120, 180, 300], c = freeRest || cfg.rest, k;
+  for (k = 0; k < v.length && v[k] <= c; k++);
+  freeRest = k < v.length ? v[k] : 30;
+  flash(mss(freeRest), count, false, true);
+}
+// Free lifting: A counts a set and rests, then proceed returns to FREE.
+function freeSet() {
+  count++;
+  loggedAt = new Date().getTime();
+  mode = REST; endAt = sec() + (freeRest || cfg.rest); cueLast = 9;
 }
 // Holding A moves to the next workout day; the release then does nothing more.
 function a_long() {
@@ -417,8 +437,9 @@ function l_long() {
   else if (mode == PICK && !loggedSets()) {
     if (last) { mode = REVIEW; page = 0; }
     else flash('no LOG', '');
-  } else if (mode != REVIEW && mode != FREE) menu = 0;
+  } else if (!plan.length) count = 0;
+  else if (mode != REVIEW && mode != FREE) menu = 0;
   draw();
 }
 // The platform cancels timers on leave, so a press open at exit never gets its release.
-function exit() { longFired = 0; flashTicks = 0; }
+function exit() { longFired = 0; flashTicks = 0; if (cfg.quiet) Ollee.led_off(); }
