@@ -386,7 +386,7 @@ test('no workout yet', () => { const w = load(['ROW 1x8']); w.hold('L', 1600); a
 
 **Files:** Modify: `swolee.js`. Test: `test/swolee-plates.test.js`
 
-**Interfaces:** Produces `plates(w) -> [[plate, perSide], ...]`, heaviest first, from `cfg.bar`, setting `plateOff` to 1 when the weight can't be made exactly; and `plate` (-1 closed, else the page), an overlay opened by hold A in READY and REST when the weight is above 0. A or L steps, and past the last page closes it.
+**Interfaces:** Produces `plates(w) -> [[plate, perSide], ...]`, heaviest first, from `cfg.bar`, setting `plateOff` to 1 when the weight can't be made exactly; and `plate` (-1 closed, else the page), an overlay opened by hold A in READY and REST when the weight is above 0. A or L steps, and past the last page closes it. `phaseEnd()`, `finish()` and opening the menu close it too, so the set screen is back when a rest ends.
 
 Main is the plate right-aligned, 2.5 as `     2` with PM lit and 1.25 as `  1 25`; the day digits are how many per side; LAP is lit when `plateOff`. A weight at or under the bar flashes `   bAr`.
 
@@ -406,6 +406,10 @@ test('a weight the plates cannot make lights LAP', () => { const w = at('PRESS 1
 test('small plates', () => {
   let w = at('PRESS 1x5 50'); assert.equal(w.main(), '     2'); assert.equal(w.pm, true);
   w = at('=KG', 'PRESS 1x5 22.5'); assert.equal(w.main(), '  1 25'); assert.equal(w.pm, false);
+});
+test('plates in a rest close when it ends', () => {
+  const w = load(['SQUAT 2x5 225 9s']); w.tap('A'); w.tap('A'); w.hold('A', 1100); assert.equal(w.main(), '    45');
+  w.advance(9000); assert.equal(w.main(), '225  5'); assert.equal(w.ctx.ex[0].l.length, 1);
 });
 test('just the bar, and bodyweight', () => {
   assert.equal(at('PRESS 1x5 45').main(), '   bAr'); assert.equal(at('DIPS 1x8').main(), '     8');
