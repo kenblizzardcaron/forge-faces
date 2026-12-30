@@ -211,9 +211,9 @@ test('next exercise after the last rest, then done', () => {
 
 **Files:** Modify: `swolee.js`. Test: `test/swolee-groups.test.js`
 
-**Interfaces:** Produces `groupOf(i) -> [first, last]` (a line plus the `s: 1` lines after it) and `clock0` (when the group's first set was started, whole seconds). Changes `startEx()` to begin at the group's exercise with the fewest logged sets among those with sets left, and `afterSet(t)` as below.
+**Interfaces:** Produces `groupOf(i) -> [first, last]` (a line plus the `s: 1` lines after it) and `clock0` (when the current round was due to start, whole seconds: set by `startEx()`, then moved on by `g` at the end of each round, so leaving an exercise and coming back starts its clock afresh). Changes `startEx()` to begin at the group's exercise with the fewest logged sets among those with sets left, and `afterSet(t)` as below.
 
-`afterSet(t)`: if a later exercise in the group still owes a set in this round, go to it with no rest. Otherwise rest by the group's **last** line, then go to the first exercise in the group with sets left, or `nextEx()`, or `finish()` with no rest when every exercise is done. A round is done when the set just logged was its last, so rounds done = that exercise's logged sets. For a clock line the rest ends at `clock0 + rounds done × g`; if that has passed, the next set is ready at once.
+`afterSet(t)`: if a later exercise in the group still owes a set in this round, go to it with no rest. Otherwise rest by the group's **last** line, then go to the first exercise in the group with sets left, or `nextEx()`, or `finish()` with no rest when every exercise is done. A round is done when the set just logged was its last, so rounds done = that exercise's logged sets. For a clock line `clock0 += g` and the rest ends at `clock0`; if that has passed, the next set is ready at once.
 
 - [ ] **Step 1:** Write failing tests:
 
@@ -263,6 +263,10 @@ test('timed sets run by themselves', () => {
   w.advance(10000); assert.equal(w.main(), ' 020  '); assert.equal(w.day(), ' 2'); assert.equal(w.lap, false);
   w.advance(20000); assert.equal(w.main(), ' donE '); assert.equal(w.beeps.length, 12);
   assert.deepEqual(w.ctx.last.x[0].l.map((s) => [...s]), [[20, 0], [20, 0]]);
+});
+test('coming back to a clocked exercise starts its clock afresh', () => {
+  const w = load(['DIPS 8,7,6 @1:00', 'ROW 1x8']); w.tap('A'); w.tap('A'); w.advance(60000);
+  w.ctx.mode = w.ctx.PICK; w.tap('A'); w.advance(2000); w.tap('A'); assert.equal(w.main(), ' 058  ');
 });
 test('A stops a hold early and logs it', () => {
   const w = load(['PLANK 1x60s']); w.tap('A'); w.tap('A'); w.advance(12000); w.tap('A');
