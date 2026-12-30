@@ -5,7 +5,9 @@ var settings = { kg: 0, bar: 45, rest: 90, quiet: 0 };
 var PICK = 0, READY = 1, REST = 2, WORK = 3, REVIEW = 4, FREE = 5, mode = PICK;
 var plan = [], days = [''], day = 0, ex = [], cur = 0, cfg = settings;
 // longFired is a bitmask by button id; a flash holds its screen for flashTicks more seconds.
-var longFired = 0, flashTicks = 0, flashMain = '', flashDay = '', flashColon = false;
+var longFired = 0, flashTicks = 0, flashMain = '', flashDay = '', flashColon = false, flashPM = false;
+// The set in hand: reps on READY, the rest's end in whole seconds, the exercise logged last, and when (ms).
+var reps = 0, endAt = 0, lastEx = 0, loggedAt = 0, cueLast = 9;
 
 // Whole number from digits only; '', signs, spaces and dots give -1.
 function whole(t) {
@@ -140,7 +142,7 @@ function openDay(i) {
   }
   cur = 0;
   mode = plan.length ? PICK : FREE;
-  if (days.length > 1) flash('   dAY', days[day] ? ' ' + lc(days[day]) : '  ', false);
+  if (days.length > 1) flash('   dAY', days[day] ? ' ' + lc(days[day]) : '  ', false, false);
   else draw();
 }
 function enter() {
@@ -175,14 +177,18 @@ function show(main, day, colon, lap, pm) {
 }
 // The screen for the current mode; a flash replaces it until its ticks run out.
 function draw() {
+  var e = ex[cur], setNo = ('  ' + ((e ? e.l.length : 0) + 1)).slice(-2);
   if (!Ollee.active()) return;
-  if (flashTicks) show(flashMain, flashDay, flashColon, false, false);
-  else if (mode == PICK) show(lcdName(ex[cur].n), ('  ' + (cur + 1)).slice(-2), false, false, false);
+  if (flashTicks) show(flashMain, flashDay, flashColon, false, flashPM);
+  else if (mode == PICK) show(lcdName(e.n), ('  ' + (cur + 1)).slice(-2), false, false, false);
+  else if (mode == READY) show(lift(e.w, reps), setNo, false, false, e.w % 1 > 0);
+  else if (mode == REST) show(mss(endAt - sec()), setNo, true, true, false);
+  else if (mode == REVIEW) show(' donE ', '  ', false, false, false);
   else show(' FrEE ', '  ', false, false, false);
 }
 // Holds a screen for two clock seconds; a button release or exit() ends it sooner.
-function flash(main, dayText, colon) {
-  flashTicks = 2; flashMain = main; flashDay = dayText; flashColon = colon;
+function flash(main, dayText, colon, pm) {
+  flashTicks = 2; flashMain = main; flashDay = dayText; flashColon = colon; flashPM = pm;
   draw();
 }
 // The next exercise after i that still has sets to do; i itself when there is no other.
@@ -193,17 +199,88 @@ function nextEx(i) {
   }
   return i;
 }
-// Ticks a flash down and redraws, so the screen is never stale.
+// Reps after one L press on set i: down one (below 0 wraps to plan + 10); a max-rep last set goes up (past plan + 10 wraps to 0).
+function step(n, line, i) {
+  var p = line.r[i];
+  if (line.m && i == line.r.length - 1) return n + 1 > p + 10 ? 0 : n + 1;
+  return n - 1 < 0 ? p + 10 : n - 1;
+}
+// Sounds 3, 2, 1 short and 0 long, once per value; a new rest clears the memory.
+function cue(left) {
+  if (left > 3 || left == cueLast) return;
+  cueLast = left;
+  if (left > 0) Ollee.beepShort();
+  else Ollee.beep();
+}
+// Ticks a flash down, counts a rest, and redraws only when the screen changes.
 function clock_second() {
+  var ended = flashTicks == 1;
   if (flashTicks) flashTicks--;
+  if (mode == REST) {
+    cue(endAt - sec());
+    if (endAt <= sec()) phaseEnd();
+  } else if (!ended) return;
   draw();
 }
+// READY shows the next set of cur with its planned reps; t is the second it became ready.
+function ready(t) {
+  reps = ex[cur].r[ex[cur].l.length];
+  mode = READY;
+  draw();
+}
+function startEx() { ready(sec()); }
+// The screen after a rest ends at t: PICK if the exercise has no sets yet, otherwise READY.
+function afterSet(t) {
+  mode = ex[cur].l.length ? READY : PICK;
+  draw();
+}
+// Ends the current REST at endAt.
+function phaseEnd() {
+  if (mode == REST) afterSet(endAt);
+}
+// Logs a set at the exercise's weight, then rests or moves on; the rest counts from the second it's logged.
+function logSet(n) {
+  var e = ex[cur], t = sec(), j, g = e.g < 0 ? cfg.rest : e.g;
+  e.l.push([n, e.w]);
+  lastEx = cur;
+  loggedAt = new Date().getTime();
+  if (e.l.length == e.r.length) {
+    j = nextEx(cur);
+    if (j == cur) { finish(); return; }
+    cur = j;
+  }
+  if (!g) { afterSet(t); return; }
+  mode = REST; endAt = t + g; cueLast = 9;
+  draw();
+}
+// Ends the workout: REVIEW when sets were logged, otherwise back to the start of the day.
+function finish() {
+  var k, logged = 0;
+  for (k = 0; k < ex.length; k++) logged += ex[k].l.length;
+  if (!logged) { openDay(day); return; }
+  mode = REVIEW;
+  flash(' donE ', '  ', false, false);
+}
+// L in a rest fixes the set just logged and flashes it, with the PM light on a half weight.
+function fixSet() {
+  var e = ex[lastEx], s = e.l[e.l.length - 1];
+  s[0] = step(s[0], e, e.l.length - 1);
+  flash(lift(s[1], s[0]), ('  ' + e.l.length).slice(-2), false, s[1] % 1 > 0);
+}
 // Acts on release. A hold's bit makes its release do nothing, and any other release ends a flash first.
+// A ignores presses for 2 s after a logged set, on every screen.
 function button(b, e) {
   if (e != E_UP) return;
   if (longFired & (1 << b)) { longFired &= ~(1 << b); return; }
+  if (b == B_A && new Date().getTime() - loggedAt < 2000) return;
   flashTicks = 0;
-  if (mode == PICK && b == B_L) cur = nextEx(cur);
+  if (b == B_L) {
+    if (mode == PICK) cur = nextEx(cur);
+    else if (mode == READY) reps = step(reps, ex[cur], ex[cur].l.length);
+    else if (mode == REST) fixSet();
+  } else if (mode == PICK) startEx();
+  else if (mode == READY) logSet(reps);
+  else if (mode == REST) afterSet(sec());
   draw();
 }
 // Holding A moves to the next workout day; the release then does nothing more.
