@@ -145,7 +145,8 @@ test('formats', () => {
 **Files:** Modify: `swolee.js`. Test: `test/swolee-sets.test.js`
 
 **Interfaces:** Produces `reps` (the count on the READY screen), `endAt` (whole seconds), `lastEx` (index of the exercise logged last), and
-- `startEx()`, `ready(t)`, `logSet(n)`, `afterSet(t)`, `phaseEnd()` (ends the current REST or WORK at `endAt`), `cue(left)`
+- `startEx()`, `ready(t)`, `logSet(n)`, `afterSet(t)`, `phaseEnd()` (ends the current REST or WORK at `endAt`)
+- `cue(left)`: sounds each second at most once per phase, because the watch's 1 s tick isn't lined up with its clock and can read the same second twice
 - `finish()`: with sets logged, `mode = REVIEW` and flash ` donE ` (until Task 8, REVIEW just keeps drawing ` donE `); with none, `openDay(day)`
 - During REST, `cur` is already the exercise that comes next
 - `step(n, line, i) -> n`: the count after one L press on set `i`: one fewer, below 0 goes to plan + 10; on a max-rep line's last set one more, past plan + 10 goes to 0
@@ -181,6 +182,9 @@ test('L in a rest fixes the set just logged', () => {
   const w = load(PLAN); w.tap('A'); w.tap('A'); w.tap('L');
   assert.equal(w.main(), '225  4'); assert.deepEqual([...w.ctx.ex[0].l[0]], [4, 225]);
   w.advance(2000); assert.equal(w.main(), ' 258  ');
+});
+test('a second read twice beeps once', () => {
+  const w = load(PLAN); w.tap('A'); w.tap('A'); w.ctx.cue(3); w.ctx.cue(3); assert.equal(w.beeps.length, 1);
 });
 test('next exercise after the last rest, then done', () => {
   const w = load(PLAN); w.tap('A'); w.tap('A'); w.advance(180000); w.tap('A'); w.advance(180000);
