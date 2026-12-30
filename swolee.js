@@ -10,7 +10,8 @@ var longFired = 0, flashTicks = 0, flashMain = '', flashDay = '', flashPM = fals
 // clock0 is when A started the group, in whole seconds; clock lines rest from it.
 var reps = 0, endAt = 0, lastEx = 0, loggedAt = 0, cueLast = 9, clock0 = 0;
 // rolling is 1 once A has started a timed set; last is the workout just finished, for a later screen.
-var rolling = 0, last = null;
+// menu is -1 when closed, else the item on top of mode: 0 up, 1 down, 2 next, 3 finish.
+var rolling = 0, last = null, menu = -1;
 
 // Whole number from digits only; '', signs, spaces and dots give -1.
 function whole(t) {
@@ -180,11 +181,18 @@ function show(main, day, pm, colon, lap) {
 function draw() {
   var e = ex[cur];
   if (flashTicks) show(flashMain, flashDay, flashPM);
+  else if (menu >= 0) showMenu();
   else if (mode == PICK) show(lcdName(e.n), cur + 1);
   else if (mode == READY) show(e.t ? mss(reps) : lift(e.w, reps), e.l.length + 1, e.w % 1 > 0, e.t == 1);
   else if (live()) show(mss(endAt - sec()), e.l.length + 1, false, true, mode == REST);
   else show(mode == REVIEW ? ' donE ' : ' FrEE ', '');
   syncSubs();
+}
+// Weight items show the weight with U or d; next and finish show their words.
+function showMenu() {
+  var e = ex[cur];
+  if (menu < 2) show(pad(Math.floor(e.w), 6), menu ? ' d' : ' U', e.w % 1 > 0);
+  else show(menu == 2 ? ' nEHt ' : ' End  ', '');
 }
 // A rest or work phase is running: the only mode with a clock to count.
 function live() { return mode == REST || mode == WORK; }
@@ -312,6 +320,7 @@ function afterSet(t) {
 }
 // Ends the workout: REVIEW when sets were logged, otherwise back to the start of the day.
 function finish() {
+  menu = -1;
   if (!loggedSets()) { openDay(day); return; }
   last = { d: days[day], x: ex };
   mode = REVIEW;
@@ -331,7 +340,10 @@ function button(b, e) {
   if (longFired & (1 << b)) { longFired &= ~(1 << b); return; }
   if (b == B_A && Math.abs(new Date().getTime() - loggedAt) < 2000) return;
   flashTicks = 0;
-  if (b == B_L) {
+  if (menu >= 0) {
+    if (b == B_L) menu = (menu + 1) % 4;
+    else menuDo();
+  } else if (b == B_L) {
     if (mode == PICK) cur = nextEx(cur);
     else if (mode == READY && !ex[cur].t) reps = step(reps, ex[cur], ex[cur].l.length);
     else if (mode == REST && !ex[lastEx].t) fixSet();
@@ -344,6 +356,14 @@ function button(b, e) {
   else if (mode == REST) proceed(sec());
   draw();
 }
+// Menu A: a weight step (kept within 0 to 999), next exercise, or finish.
+function menuDo() {
+  var e = ex[cur], st = cfg.kg ? 2.5 : 5;
+  if (menu == 0) e.w = Math.min(999, e.w + st);
+  else if (menu == 1) e.w = Math.max(0, e.w - st);
+  else if (menu == 2) { cur = nextEx(cur); mode = PICK; menu = -1; }
+  else finish();
+}
 // Holding A moves to the next workout day; the release then does nothing more.
 function a_long() {
   if (!Ollee.active()) return;
@@ -355,6 +375,8 @@ function a_long() {
 function l_long() {
   if (!Ollee.active()) return;
   longFired |= 1 << B_L;
+  if (menu >= 0) menu = -1;
+  else if (mode == READY || live() || (mode == PICK && loggedSets())) menu = 0;
   draw();
 }
 // The platform cancels timers on leave, so a press open at exit never gets its release.
