@@ -4,3 +4,4 @@ package-lock.json
 *-local.min.js
 local.json
 .superpowers/
+tools/probe/probe.min.js

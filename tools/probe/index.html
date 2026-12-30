@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge Bluetooth probe</title>
+<style>
+body { font: 18px sans-serif; margin: 16px; }
+button { display: block; width: 100%; font-size: 22px; padding: 16px; margin: 8px 0; }
+#log { font: 15px monospace; white-space: pre-wrap; border: 1px solid #888; padding: 8px; min-height: 200px; }
+</style>
+</head>
+<body>
+<button id="connect">Connect</button>
+<button id="all">Show all devices</button>
+<div id="log"></div>
+<script>
+var SERVICE = 'c6fb0001-a37d-40ac-89be-887d25e1f5b3';
+var RX = 'c6fb0002-a37d-40ac-89be-887d25e1f5b3';
+var TX = 'c6fb0003-a37d-40ac-89be-887d25e1f5b3';
+var logEl = document.getElementById('log');
+var enc = new TextEncoder(), dec = new TextDecoder();
+var buffer = '', waiter = null, rxChar = null;
+
+function log(s) { logEl.textContent += s + '\n'; }
+function errText(e) { return ((e && e.name) || 'Error') + ': ' + ((e && e.message) || String(e)); }
+
+// Echo text arrives in chunks of up to 20 bytes, so match against the joined buffer.
+function check() {
+  if (!waiter) return;
+  var at = buffer.indexOf(waiter.text);
+  if (at < 0) return;
+  buffer = buffer.slice(at + waiter.text.length);
+  waiter.done();
+}
+
+function waitFor(text, ms) {
+  return new Promise(function (resolve, reject) {
+    var timer = setTimeout(function () {
+      waiter = null;
+      var e = new Error('no ' + text + ' within ' + ms + ' ms');
+      e.name = 'Timeout';
+      reject(e);
+    }, ms);
+    waiter = { text: text, done: function () { clearTimeout(timer); waiter = null; resolve(); } };
+    check();
+  });
+}
+
+async function pingAll() {
+  var times = [];
+  for (var n = 1; n <= 5; n++) {
+    var msg = 'ping ' + n;
+    buffer = '';
+    var t0 = performance.now();
+    await rxChar.writeValue(enc.encode(msg));
+    await waitFor('echo:' + msg, 3000);
+    times.push(performance.now() - t0);
+    log('echo:' + msg + ' in ' + Math.round(times[n - 1]) + ' ms');
+  }
+  var sum = 0;
+  for (var i = 0; i < times.length; i++) sum += times[i];
+  log('PASS 5/5, average ' + Math.round(sum / times.length) + ' ms');
+}
+
+async function connectWith(options) {
+  log('requesting device');
+  var device = await navigator.bluetooth.requestDevice(options);
+  log('device: ' + (device.name || '(no name)'));
+  var server = await device.gatt.connect();
+  var service = await server.getPrimaryService(SERVICE);
+  rxChar = await service.getCharacteristic(RX);
+  var tx = await service.getCharacteristic(TX);
+  tx.addEventListener('characteristicvaluechanged', function (ev) {
+    buffer += dec.decode(ev.target.value);
+    check();
+  });
+  await tx.startNotifications();
+  log('subscribed to TX');
+  await pingAll();
+}
+
+function start(options) {
+  if (!navigator.bluetooth) { log('FAIL: navigator.bluetooth is missing'); return; }
+  connectWith(options).catch(function (e) { log('FAIL ' + errText(e)); });
+}
+
+log('navigator.bluetooth: ' + (navigator.bluetooth ? 'yes' : 'no'));
+document.getElementById('connect').onclick = function () {
+  start({ filters: [{ services: [SERVICE] }], optionalServices: [SERVICE] });
+};
+document.getElementById('all').onclick = function () {
+  start({ acceptAllDevices: true, optionalServices: [SERVICE] });
+};
+</script>
+</body>
+</html>
