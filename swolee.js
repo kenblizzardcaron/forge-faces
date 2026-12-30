@@ -48,32 +48,33 @@ function num(t) {
 }
 // A plan token starts with a digit and holds an X, a comma or a dash.
 function isPlan(t) {
-  return !!t && whole(t.charAt(0)) >= 0 && (t.indexOf('X') >= 0 || t.indexOf(',') >= 0 || t.indexOf('-') >= 0);
+  return t && whole(t.charAt(0)) >= 0 && (t.indexOf('X') >= 0 || t.indexOf(',') >= 0 || t.indexOf('-') >= 0);
 }
 // Fills o's sets from a plan token: m if the last set is max reps, t if timed. False past a limit.
 function parsePlan(o, p) {
-  var x, n, v, a, b, k, r = [], m = 0, tm = 0, lim = 99;
+  var x, n, v, a, b, k, lim = 99;
   if (p.indexOf(',') >= 0) {
-    r = p.split(',').map(whole);
-    if (r.length < 2 || r.length > 39) return false;
+    o.r = p.split(',').map(whole);
+    if (o.r.length < 2 || o.r.length > 39) return false;
   } else if (p.indexOf('X') >= 0) {
     x = p.split('X');
     n = whole(x[0]);
     if (x.length != 2 || n < 1 || n > 39) return false;
     v = x[1];
-    if (v.slice(-1) == 'S') { tm = 1; lim = 3599; v = v.slice(0, -1); }
-    else if (v.slice(-1) == '+') { m = 1; v = v.slice(0, -1); }
+    if (v.slice(-1) == 'S') { o.t = 1; lim = 3599; v = v.slice(0, -1); }
+    else if (v.slice(-1) == '+') { o.m = 1; v = v.slice(0, -1); }
     v = whole(v);
-    for (k = 0; k < n; k++) r.push(v);
+    o.r = [];
+    for (k = 0; k < n; k++) o.r.push(v);
   } else {
     x = p.split('-');
     a = whole(x[0]);
     b = whole(x[1]);
     if (x.length != 2 || a < 0 || b < 0 || Math.abs(a - b) > 9) return false;
-    for (k = 0; k <= Math.abs(a - b); k++) r.push(a < b ? a + k : a - k);
+    o.r = [];
+    for (k = 0; k <= Math.abs(a - b); k++) o.r.push(a < b ? a + k : a - k);
   }
-  for (k = 0; k < r.length; k++) if (r[k] < 1 || r[k] > lim) return false;
-  o.r = r; o.m = m; o.t = tm;
+  for (k = 0; k < o.r.length; k++) if (o.r[k] < 1 || o.r[k] > lim) return false;
   return true;
 }
 // Upper-case words of a line, blanks dropped; shared by parseLine and setup.
@@ -118,8 +119,7 @@ function setup(text) {
     if (t == 'KG' || t == 'LB') { c.kg = t == 'KG' ? 1 : 0; c.bar = t == 'KG' ? 20 : 45; }
     else if (t == 'Q') c.quiet = 1;
     else if ((v = dur(t)) >= 0) c.rest = v;
-    // A time past 3599 is no rest, but still uses its token, as before.
-    else if ((v = num(t)) >= 0 && !(t.slice(-1) == 'S' && whole(t.slice(0, -1)) > 3599) && n++ < 2) {
+    else if ((v = num(t)) >= 0 && n++ < 2) {
       if (n == 1 ? v <= 999.5 : (whole(t) >= 0 && v <= 3599)) c[n == 1 ? 'bar' : 'rest'] = v;
     }
   }
@@ -254,8 +254,8 @@ function groupOf(i) {
 // Reps after one L press on set i: down one (below 0 wraps to plan + 10); a max-rep last set goes up (past plan + 10 wraps to 0).
 function step(n, line, i) {
   var p = line.r[i];
-  if (line.m && i == line.r.length - 1) return n + 1 > p + 10 ? 0 : n + 1;
-  return n - 1 < 0 ? p + 10 : n - 1;
+  if (line.m && i == line.r.length - 1) return n < p + 10 ? n + 1 : 0;
+  return n ? n - 1 : p + 10;
 }
 // Sounds 3, 2, 1 short and 0 long, once per value; a new rest clears the memory.
 function cue(left) {
@@ -331,15 +331,13 @@ function afterSet(t) {
   if (j < 0) j = nextEx(lastEx);
   if (j < 0) { finish(); return; }
   cur = j;
-  if (l.c) clock0 += g;
-  endAt = l.c ? clock0 : t + g;
-  if (endAt <= t) { proceed(t); return; }
-  run(REST, endAt);
+  g = l.c ? clock0 += g : t + g;
+  if (g <= t) { proceed(t); return; }
+  run(REST, g);
 }
 // Ends the workout: REVIEW when sets were logged, otherwise back to the start of the day.
 function finish() {
-  menu = -1;
-  plate = -1;
+  menu = plate = -1;
   if (!loggedSets()) { openDay(day); return; }
   last = { d: days[day], x: ex };
   mode = REVIEW; page = 0;
@@ -390,7 +388,7 @@ function button(b, e) {
   } else if (mode == PICK) startEx();
   else if (mode == FREE) freeSet();
   else if (mode == READY) {
-    if (ex[cur].t) { rolling = 1; run(WORK, sec() + reps); }
+    if (ex[cur].t) { rolling = 1; ready(sec()); }
     else logSet(reps, sec());
   }
   else if (mode == WORK) logSet(reps - (endAt - sec()), sec());
