@@ -190,8 +190,8 @@ test('L in a rest fixes the set just logged', () => {
   w.advance(2000); assert.equal(w.main(), ' 258  ');
 });
 test('each set starts at its own planned reps', () => {
-  const w = load(['DIPS 8,7,6 9s']); w.tap('A'); w.tap('L'); w.tap('A'); w.advance(9000); assert.equal(w.main(), '     7');
-  w.tap('L'); w.tap('A'); w.advance(3000); w.tap('A'); assert.equal(w.main(), '     6');
+  const w = load(['DIPS 8,7,6 9s']); w.tap('A'); w.tap('A'); w.advance(9000); assert.equal(w.main(), '     7');
+  w.tap('L'); w.tap('L'); w.tap('L'); w.tap('A'); w.advance(3000); w.tap('A'); assert.equal(w.main(), '     6');
 });
 test('a second read twice beeps once', () => {
   const w = load(PLAN); w.tap('A'); w.tap('A'); w.ctx.cue(3); w.ctx.cue(3); assert.equal(w.beeps.length, 1);
@@ -230,6 +230,9 @@ test('superset alternates, resting after the last', () => {
 test('uneven superset finishes the longer one', () => {
   const w = load(['CURL 2x10 30 9s', '&DIPS 1x8 9s']);
   w.tap('A'); tapA(w); tapA(w); w.advance(9000); assert.equal(w.main(), ' 30 10'); tapA(w); assert.equal(w.main(), ' donE ');
+});
+test('a watch clock set back does not lock A', () => {
+  const w = load(['SQUAT 2x5 225']); w.tap('A'); w.tap('A'); w.ctx.loggedAt += 3600000; w.tap('A'); assert.equal(w.main(), '225  5');
 });
 test('sets on the clock keep their starts, early or late', () => {
   const w = load(['DIPS 8,7,6,5 @2:15']); w.tap('A');
