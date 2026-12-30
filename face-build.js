@@ -5,7 +5,8 @@
 })(this, function () {
   const MAX_BYTES = 8158;
   const RESERVED = ['subscribe', 'init', 'enter', 'exit', 'a_short', 'a_long', 'l_short', 'l_long',
-    'tilt', 'tap', 'button', 'ble_rx', 'clock_minute', 'clock_hour'];
+    'tilt', 'tap', 'button', 'ble_rx', 'ble_connect', 'ble_disconnect',
+    'clock_minute', 'clock_hour', 'clock_second'];
   const TERSER_OPTIONS = {
     mangle: { toplevel: true, reserved: RESERVED },
     compress: { toplevel: false },

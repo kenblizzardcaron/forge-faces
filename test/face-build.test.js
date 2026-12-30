@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { execFileSync } = require('node:child_process');
+const { minify } = require('terser');
 
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'face-build.js'), 'utf8');
@@ -23,6 +24,15 @@ test('build.js shares the options', () => {
   const { TERSER_OPTIONS } = require('../face-build');
   assert.ok(TERSER_OPTIONS.mangle.reserved.includes('clock_minute'));
   assert.ok(TERSER_OPTIONS.mangle.reserved.includes('subscribe'));
+});
+
+test('every hook name survives the build', async () => {
+  const { TERSER_OPTIONS } = require('../face-build');
+  const hooks = ['init', 'enter', 'exit', 'a_short', 'a_long', 'l_short', 'l_long', 'tilt', 'tap', 'button',
+    'ble_rx', 'ble_connect', 'ble_disconnect', 'clock_minute', 'clock_hour', 'clock_second'];
+  const src = hooks.map((h) => `function ${h}() {}`).join('\n');
+  const { code } = await minify(src, TERSER_OPTIONS);
+  for (const h of hooks) assert.ok(code.includes(`function ${h}(`), `${h} was renamed`);
 });
 
 test('workflow is valid', () => {
