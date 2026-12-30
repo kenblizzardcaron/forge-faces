@@ -85,7 +85,7 @@ The databank and the web app use the same line, so the face has one parser:
 | PLAN | `5x5` | sets × reps |
 | | `3x12+` | the last set is max reps |
 | | `8,7,6,5,4` | reps per set (a ladder) |
-| | `17-13` | the same, one rep fewer (or more) each set: 17, 16, 15, 14, 13 |
+| | `17-13` | the same, one rep fewer (or more) each set: 17, 16, 15, 14, 13; up to 10 sets |
 | | `8x20s` | timed work; rests roll on by themselves |
 | weight | `225`, `97.5` | left out = bodyweight. Unit comes from the settings line |
 | rest | `1:30`, `10s` | left out = the default rest |
@@ -95,7 +95,7 @@ The databank and the web app use the same line, so the face has one parser:
 - Longest useful cases that fit 20 characters: `A SQUAT 5x5 225 3:00`, `A CURL 3x12+ 30 1:00`, `TABATA 8x20s 10s`,
   `DIPS 8,7,6,5,4 @2:15`, `SQUAT 17-13 @2:15`. The web app's lines have no 20-character limit.
 - **Settings line** (optional): `=KG 20 90` is kilograms, a 20 kg bar and a 90 s default rest. Without it: pounds, 45, 90 s.
-- Case doesn't matter. A line without a valid PLAN is **ignored**, because people keep other things in the databank.
+- Case doesn't matter, extra words in a name are dropped (`BENCH PRESS 5x5`), and a unit on a weight is fine (`225lb`). A line without a valid PLAN is **ignored**, because people keep other things in the databank.
 - The face reads the databank each time the pick screen opens; a workout in progress keeps the lines it started with.
 - A plan sent over Bluetooth is used until a reboot or until you clear it on the watch; then it's the databank again.
 
@@ -134,6 +134,7 @@ M stays the watch's. Buttons act on release, so a hold never also logs a set.
 | Hold **A** | next day | plates per side | plates for the next set |
 | Hold **L** | review and sync | menu | menu |
 
+- A does nothing for 2 s after a set is logged, so a double press can't skip the rest.
 - Reps wrap: below 0 goes to 10 over the plan (and the other way on a max-rep set), so any count is reachable with L alone.
 - **Menu:** weight up, weight down (5 lb or 2.5 kg a step), next exercise, finish. L steps, A does it, hold L closes.
   A weight change applies to this set and the exercise's later ones.
@@ -160,7 +161,8 @@ app with the plan, so records need Bluetooth.
 ### What the watch remembers
 
 - A workout in progress survives switching faces. A reboot loses it; the guide says so plainly.
-- At least the last 3 finished workouts are kept until synced. When there's no room, the face asks before dropping the oldest.
+- The last finished workout stays for the review. From phase 3, at least the last 3 are kept until synced, and the face asks before
+  dropping one.
 
 ## Sync
 
@@ -201,7 +203,7 @@ Each phase gets its own plan and ships on its own.
 | Phase | What | Done when |
 | --- | --- | --- |
 | **0. Tools and watch checks** | Update the `upstream` submodule. Teach `tools/harness.js` the databank, `clock_second`, `send` and the connect events. Add the missing hook names to `RESERVED`. Run a small probe face on Ken's watch | The unknowns above are answered here, in this file |
-| **1. The face** | Everything above except sync and records; `swolee.md` guide; hosted emulator link | Tests pass, Ken has lifted with it, the `forge-apps` post is up under Fitness |
+| **1. The face** | Everything above except sync, records and keeping several workouts; `swolee.md` guide; hosted emulator link | Tests pass, Ken has lifted with it, the `forge-apps` post is up under Fitness |
 | **2. The web app** | Everything except Bluetooth | Tests pass, a program goes from page to databank to log |
 | **3. Sync** | Bluetooth both ways, and records | A real workout makes the round trip |
 | **4. Store** | Submit when the Forge App Store opens (early 2027) | Approved |
@@ -215,7 +217,7 @@ Each phase gets its own plan and ships on its own.
 
 ## Size
 
-Phase 1 must come in at **6900 bytes or less**, leaving about 1250 for sync and records. If it doesn't fit, cut in this order:
+Phase 1 must come in at **6900 bytes or less**, leaving about 1250 for sync, records and keeping several workouts. If it doesn't fit, cut in this order:
 plates, the rest-length choice in free lifting, the quiet setting, paging through sets in the review (keep next weights). Never cut:
 the line parser, logging, rest timer, max-rep sets, supersets, timed work, sets on the clock, the warning before dropping a workout.
 
