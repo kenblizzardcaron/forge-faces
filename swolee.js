@@ -147,9 +147,10 @@ function openDay(i) {
   mode = plan.length ? PICK : FREE;
   if (days.length > 1) flash('   dAY', days[day] ? ' ' + lc(days[day]) : '');
 }
+// Rereads only with nothing logged, so an edit can't orphan a set; a due phase then catches up quietly.
 function enter() {
-  readPlan();
-  openDay(0);
+  if ((mode == PICK || mode == FREE) && !loggedSets()) { readPlan(); openDay(day); }
+  catchUp();
   draw();
 }
 // B D N R are lower case in names and day letters; the rest stay upper.
@@ -181,8 +182,28 @@ function draw() {
   if (flashTicks) show(flashMain, flashDay, flashPM);
   else if (mode == PICK) show(lcdName(e.n), cur + 1);
   else if (mode == READY) show(e.t ? mss(reps) : lift(e.w, reps), e.l.length + 1, e.w % 1 > 0, e.t == 1);
-  else if (mode == REST || mode == WORK) show(mss(endAt - sec()), e.l.length + 1, false, true, mode == REST);
+  else if (live()) show(mss(endAt - sec()), e.l.length + 1, false, true, mode == REST);
   else show(mode == REVIEW ? ' donE ' : ' FrEE ', '');
+  syncSubs();
+}
+// A rest or work phase is running: the only mode with a clock to count.
+function live() { return mode == REST || mode == WORK; }
+// Minute ticks are held only while a phase runs, so they can catch it up off screen.
+function syncSubs() {
+  if (live()) Ollee.subscribe(E_CLOCK_MINUTE);
+  else Ollee.unsubscribe(E_CLOCK_MINUTE);
+}
+// Ends every phase that is due, each from the last one's end; returns 1 if any ended.
+function catchUp() {
+  var did = 0;
+  while (live() && endAt <= sec()) { phaseEnd(); did = 1; }
+  return did;
+}
+// Sets logged across the day's exercises.
+function loggedSets() {
+  var k, n = 0;
+  for (k = 0; k < ex.length; k++) n += ex[k].l.length;
+  return n;
 }
 // Holds a screen for two clock seconds; a button release or exit() ends it sooner.
 function flash(main, dayText, pm) {
@@ -220,11 +241,17 @@ function cue(left) {
 function clock_second() {
   var ended = flashTicks == 1;
   if (flashTicks) flashTicks--;
-  if (mode == REST || mode == WORK) {
+  if (live()) {
     cue(endAt - sec());
-    if (endAt <= sec()) phaseEnd();
+    catchUp();
   } else if (!ended) return;
   draw();
+}
+// Off screen, a due phase ends here with one beep; on screen clock_second does it.
+function clock_minute() {
+  if (Ollee.active()) return;
+  if (catchUp()) Ollee.beep();
+  syncSubs();
 }
 // A timed set runs its planned seconds (reps) from t; a new work phase clears the beep memory.
 function startWork(t) {
@@ -285,9 +312,7 @@ function afterSet(t) {
 }
 // Ends the workout: REVIEW when sets were logged, otherwise back to the start of the day.
 function finish() {
-  var k, logged = 0;
-  for (k = 0; k < ex.length; k++) logged += ex[k].l.length;
-  if (!logged) { openDay(day); return; }
+  if (!loggedSets()) { openDay(day); return; }
   last = { d: days[day], x: ex };
   mode = REVIEW;
   flash(' donE ', '');
