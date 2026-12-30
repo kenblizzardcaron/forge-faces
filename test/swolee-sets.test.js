@@ -40,6 +40,6 @@ test('next exercise after the last rest, then done', () => {
   w.tap('A'); assert.equal(w.main(), ' donE ');
 });
 test('each set starts at its own planned reps', () => {
-  const w = load(['DIPS 8,7,6 9s']); w.tap('A'); w.tap('L'); w.tap('A'); w.advance(9000); assert.equal(w.main(), '     7');
-  w.tap('L'); w.tap('A'); w.advance(3000); w.tap('A'); assert.equal(w.main(), '     6');
+  const w = load(['DIPS 8,7,6 9s']); w.tap('A'); w.tap('A'); w.advance(9000); assert.equal(w.main(), '     7');
+  w.tap('L'); w.tap('L'); w.tap('L'); w.tap('A'); w.advance(3000); w.tap('A'); assert.equal(w.main(), '     6');
 });

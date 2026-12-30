@@ -5,7 +5,7 @@ var settings = { kg: 0, bar: 45, rest: 90, quiet: 0 };
 var PICK = 0, READY = 1, REST = 2, WORK = 3, REVIEW = 4, FREE = 5, mode = PICK;
 var plan = [], days = [''], day = 0, ex = [], cur = 0, cfg = settings;
 // longFired is a bitmask by button id; a flash holds its screen for flashTicks more seconds.
-var longFired = 0, flashTicks = 0, flashMain = '', flashDay = '', flashColon = false, flashPM = false;
+var longFired = 0, flashTicks = 0, flashMain = '', flashDay = '', flashPM = false;
 // The set in hand: reps on READY, the rest's end in whole seconds, the exercise logged last, and when (ms).
 var reps = 0, endAt = 0, lastEx = 0, loggedAt = 0, cueLast = 9;
 
@@ -142,7 +142,7 @@ function openDay(i) {
   }
   cur = 0;
   mode = plan.length ? PICK : FREE;
-  if (days.length > 1) flash('   dAY', days[day] ? ' ' + lc(days[day]) : '  ', false, false);
+  if (days.length > 1) flash('   dAY', days[day] ? ' ' + lc(days[day]) : '');
 }
 function enter() {
   readPlan();
@@ -151,24 +151,21 @@ function enter() {
 }
 // B D N R are lower case in names and day letters; the rest stay upper.
 function lc(c) { return 'BDNR'.indexOf(c) >= 0 ? c.toLowerCase() : c; }
+// Right-aligns v in n cells (n up to 6); the drawing calls take numbers too, so this is for line text.
+function pad(v, n) { return ('      ' + v).slice(-n); }
 // Six cells: 4 and 5 letters start at cell 1, others right-align; only the first 6 letters show.
 function lcdName(n) {
-  var s = n.slice(0, 6), t = '', k;
-  for (k = 0; k < s.length; k++) t += lc(s.charAt(k));
-  return s.length == 4 || s.length == 5 ? (' ' + t + '      ').slice(0, 6) : ('      ' + t).slice(-6);
+  var s = n.slice(0, 6), t = s.split('').map(lc).join('');
+  return s.length == 4 || s.length == 5 ? (' ' + t + '      ').slice(0, 6) : pad(t, 6);
 }
 // Weight floored into 3 cells, then reps in 3; bodyweight (0) leaves the weight cells blank.
-function lift(w, reps) {
-  return (w ? ('   ' + Math.floor(w)).slice(-3) : '   ') + ('   ' + reps).slice(-3);
-}
+function lift(w, reps) { return pad(w ? Math.floor(w) : '', 3) + pad(reps, 3); }
 // Minutes in 2 cells, seconds in 2, then 2 blanks; the colon is drawn apart.
-function mss(s) {
-  return ('  ' + Math.floor(s / 60)).slice(-2) + ('0' + s % 60).slice(-2) + '  ';
-}
+function mss(s) { return pad(Math.floor(s / 60), 2) + ('0' + s % 60).slice(-2) + '  '; }
 function sec() { return Math.round(new Date().getTime() / 1000); }
 
-// Sets every light each time, so nothing stays on from another screen.
-function show(main, day, colon, lap, pm) {
+// Sets every light each time, so nothing stays on from another screen; an unpassed light is off.
+function show(main, day, pm, colon, lap) {
   Ollee.drawMain(main);
   Ollee.drawDay(day);
   Ollee.drawColon(colon);
@@ -177,17 +174,16 @@ function show(main, day, colon, lap, pm) {
 }
 // The screen for the current mode; a flash replaces it until its ticks run out.
 function draw() {
-  var e = ex[cur], setNo = ('  ' + ((e ? e.l.length : 0) + 1)).slice(-2);
-  if (flashTicks) show(flashMain, flashDay, flashColon, false, flashPM);
-  else if (mode == PICK) show(lcdName(e.n), ('  ' + (cur + 1)).slice(-2), false, false, false);
-  else if (mode == READY) show(lift(e.w, reps), setNo, false, false, e.w % 1 > 0);
-  else if (mode == REST) show(mss(endAt - sec()), setNo, true, true, false);
-  else if (mode == REVIEW) show(' donE ', '  ', false, false, false);
-  else show(' FrEE ', '  ', false, false, false);
+  var e = ex[cur];
+  if (flashTicks) show(flashMain, flashDay, flashPM);
+  else if (mode == PICK) show(lcdName(e.n), cur + 1);
+  else if (mode == READY) show(lift(e.w, reps), e.l.length + 1, e.w % 1 > 0);
+  else if (mode == REST) show(mss(endAt - sec()), e.l.length + 1, false, true, true);
+  else show(mode == REVIEW ? ' donE ' : ' FrEE ', '');
 }
 // Holds a screen for two clock seconds; a button release or exit() ends it sooner.
-function flash(main, dayText, colon, pm) {
-  flashTicks = 2; flashMain = main; flashDay = dayText; flashColon = colon; flashPM = pm;
+function flash(main, dayText, pm) {
+  flashTicks = 2; flashMain = main; flashDay = dayText; flashPM = pm;
 }
 // The next exercise after i that still has sets to do; i itself when there is no other.
 function nextEx(i) {
@@ -222,7 +218,8 @@ function clock_second() {
 }
 // READY shows the next set of cur with its planned reps; t is the second it became ready.
 function ready(t) {
-  reps = ex[cur].r[ex[cur].l.length];
+  var e = ex[cur];
+  reps = e.r[e.l.length];
   mode = READY;
 }
 function startEx() { ready(sec()); }
@@ -237,7 +234,8 @@ function phaseEnd() {
 }
 // Logs a set at the exercise's weight; the rest or next step is decided in afterSet.
 function logSet(n) {
-  ex[cur].l.push([n, ex[cur].w]);
+  var e = ex[cur];
+  e.l.push([n, e.w]);
   lastEx = cur;
   loggedAt = new Date().getTime();
   afterSet(sec());
@@ -259,13 +257,13 @@ function finish() {
   for (k = 0; k < ex.length; k++) logged += ex[k].l.length;
   if (!logged) { openDay(day); return; }
   mode = REVIEW;
-  flash(' donE ', '  ', false, false);
+  flash(' donE ', '');
 }
 // L in a rest fixes the set just logged and flashes it, with the PM light on a half weight.
 function fixSet() {
   var e = ex[lastEx], s = e.l[e.l.length - 1];
   s[0] = step(s[0], e, e.l.length - 1);
-  flash(lift(s[1], s[0]), ('  ' + e.l.length).slice(-2), false, s[1] % 1 > 0);
+  flash(lift(s[1], s[0]), e.l.length, s[1] % 1 > 0);
 }
 // Acts on release. A hold's bit makes its release do nothing, and any other release ends a flash first.
 // A ignores presses for 2 s after a logged set, on every screen.
