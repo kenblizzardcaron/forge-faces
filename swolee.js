@@ -4,6 +4,8 @@ const subscribe = E_BUTTONS + E_A_LONG + E_L_LONG + E_CLOCK_SECOND;
 var settings = { kg: 0, bar: 45, rest: 90, quiet: 0 };
 var PICK = 0, READY = 1, REST = 2, WORK = 3, REVIEW = 4, FREE = 5, mode = PICK;
 var plan = [], days = [''], day = 0, ex = [], cur = 0, cfg = settings;
+// longFired is a bitmask by button id; a flash holds its screen for flashTicks more seconds.
+var longFired = 0, flashTicks = 0, flashMain = '', flashDay = '', flashColon = false;
 
 // Whole number from digits only; '', signs, spaces and dots give -1.
 function whole(t) {
@@ -138,8 +140,81 @@ function openDay(i) {
   }
   cur = 0;
   mode = plan.length ? PICK : FREE;
+  if (days.length > 1) flash('   dAY', days[day] ? ' ' + lc(days[day]) : '  ', false);
+  else draw();
 }
 function enter() {
   readPlan();
   openDay(0);
 }
+// B D N R are lower case in names and day letters; the rest stay upper.
+function lc(c) { return 'BDNR'.indexOf(c) >= 0 ? c.toLowerCase() : c; }
+// Six cells: 4 and 5 letters start at cell 1, others right-align; only the first 6 letters show.
+function lcdName(n) {
+  var s = n.slice(0, 6), t = '', k;
+  for (k = 0; k < s.length; k++) t += lc(s.charAt(k));
+  return s.length == 4 || s.length == 5 ? (' ' + t + '      ').slice(0, 6) : ('      ' + t).slice(-6);
+}
+// Weight floored into 3 cells, then reps in 3; bodyweight (0) leaves the weight cells blank.
+function lift(w, reps) {
+  return (w ? ('   ' + Math.floor(w)).slice(-3) : '   ') + ('   ' + reps).slice(-3);
+}
+// Minutes in 2 cells, seconds in 2, then 2 blanks; the colon is drawn apart.
+function mss(s) {
+  return ('  ' + Math.floor(s / 60)).slice(-2) + ('0' + s % 60).slice(-2) + '  ';
+}
+function sec() { return Math.round(new Date().getTime() / 1000); }
+
+// Sets every light each time, so nothing stays on from another screen.
+function show(main, day, colon, lap, pm) {
+  Ollee.drawMain(main);
+  Ollee.drawDay(day);
+  Ollee.drawColon(colon);
+  Ollee.drawLap(lap);
+  Ollee.drawPM(pm);
+}
+// The screen for the current mode; a flash replaces it until its ticks run out.
+function draw() {
+  if (!Ollee.active()) return;
+  if (flashTicks) show(flashMain, flashDay, flashColon, false, false);
+  else if (mode == PICK) show(lcdName(ex[cur].n), ('  ' + (cur + 1)).slice(-2), false, false, false);
+  else show(' FrEE ', '  ', false, false, false);
+}
+// Holds a screen for two clock seconds; a button release or exit() ends it sooner.
+function flash(main, dayText, colon) {
+  flashTicks = 2; flashMain = main; flashDay = dayText; flashColon = colon;
+  draw();
+}
+// The next exercise after i that still has sets to do; i itself when there is no other.
+function nextEx(i) {
+  for (var k = 1; k < ex.length; k++) {
+    var j = (i + k) % ex.length;
+    if (ex[j].l.length < ex[j].r.length) return j;
+  }
+  return i;
+}
+// Ticks a flash down and redraws, so the screen is never stale.
+function clock_second() {
+  if (flashTicks) flashTicks--;
+  draw();
+}
+// Acts on release. A hold's bit makes its release do nothing, and any other release ends a flash first.
+function button(b, e) {
+  if (e != E_UP) return;
+  if (longFired & (1 << b)) { longFired &= ~(1 << b); return; }
+  flashTicks = 0;
+  if (mode == PICK && b == B_L) cur = nextEx(cur);
+  draw();
+}
+// Holding A moves to the next workout day; the release then does nothing more.
+function a_long() {
+  if (!Ollee.active()) return;
+  longFired |= 1 << B_A;
+  if (mode == PICK && days.length > 1) openDay(day + 1);
+}
+// Holding L is for a later screen; its release does nothing for now.
+function l_long() {
+  if (Ollee.active()) longFired |= 1 << B_L;
+}
+// The platform cancels timers on leave, so a press open at exit never gets its release.
+function exit() { longFired = 0; flashTicks = 0; }
