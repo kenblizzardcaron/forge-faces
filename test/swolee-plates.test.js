@@ -23,3 +23,6 @@ test('plates in a rest close when it ends', () => {
 test('just the bar, and bodyweight', () => {
   assert.equal(at('PRESS 1x5 45').main(), '   bAr'); assert.equal(at('DIPS 1x8').main(), '     8');
 });
+test('a timed set with a half weight shows no PM on its ready screen', () => {
+  const w = load(['PLANK 2x30s 22.5']); w.tap('A'); assert.equal(w.main(), ' 030  '); assert.equal(w.pm, false);
+});

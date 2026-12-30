@@ -28,3 +28,10 @@ test('hold A between exercises keeps the logged sets', () => {
   w.hold('A', 1100); assert.equal(w.main(), '   rOW'); assert.equal(w.ctx.ex[0].l.length, 1);
 });
 test('no workout yet', () => { const w = load(['ROW 1x8']); w.hold('L', 1600); assert.equal(w.main(), 'no LOG'); });
+test('a free set after the databank is cleared and the review left does not crash', () => {
+  const w = load(['SQUAT 1x5 225', 'ROW 1x5 100']);
+  w.tap('A'); w.tap('A'); w.advance(90000); w.tap('A'); w.tap('A');
+  assert.equal(w.ctx.mode, w.ctx.REVIEW);
+  w.databank.fill(''); w.advance(3000); w.tap('A'); assert.equal(w.ctx.mode, w.ctx.FREE);
+  w.tap('A'); w.tap('L'); w.advance(90000); assert.equal(w.main(), ' FrEE '); assert.equal(w.day(), ' 1');
+});

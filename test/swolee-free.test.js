@@ -27,3 +27,6 @@ test('quiet flashes the light', () => {
   w.advance(6000); assert.equal(w.led, true); w.advance(200); assert.equal(w.led, false);
   w.advance(2800); w.setActive(false); assert.equal(w.led, false); assert.equal(w.beeps.length, 0);
 });
+test('a rest with a fraction of a second is ignored, so the default stays', () => {
+  const w = load(['=LB 45 90.5']); w.tap('A'); assert.equal(w.main(), ' 130  ');
+});

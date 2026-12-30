@@ -117,7 +117,7 @@ function setup(text) {
     else if (t == 'Q') c.quiet = 1;
     else if ((v = dur(t)) >= 0) { if (v <= 3599) c.rest = v; }
     else if ((v = num(t)) >= 0 && n++ < 2) {
-      if (n == 1 ? v <= 999.5 : v <= 3599) c[n == 1 ? 'bar' : 'rest'] = v;
+      if (n == 1 ? v <= 999.5 : (whole(t) >= 0 && v <= 3599)) c[n == 1 ? 'bar' : 'rest'] = v;
     }
   }
   return c;
@@ -151,6 +151,7 @@ function openDay(i) {
   }
   if (!plan.length) ex.push({ n: '', d: '', s: 0, r: [], m: 0, t: 1, w: 0, g: -1, c: 0, p: 0, l: [] });
   cur = 0;
+  lastEx = 0;
   mode = plan.length ? PICK : FREE;
   if (days.length > 1) flash('   dAY', days[day] ? ' ' + lc(days[day]) : '');
 }
@@ -202,7 +203,7 @@ function draw() {
   else if (plate >= 0 && (pg = plates(e.w)[plate])) show(pad(pg[0] == 2.5 ? 2 : pg[0] == 1.25 ? '1 25' : pg[0], 6), pad(pg[1], 2), pg[0] == 2.5, false, plateOff);
   else if (mode == REVIEW) show.apply(null, pageAt(page));
   else if (mode == PICK) show(lcdName(e.n), cur + 1);
-  else if (mode == READY) show(e.t ? mss(reps) : lift(e.w, reps), e.l.length + 1, e.w % 1 > 0, e.t == 1);
+  else if (mode == READY) show(e.t ? mss(reps) : lift(e.w, reps), e.l.length + 1, !e.t && e.w % 1 > 0, e.t == 1);
   else if (live()) show(mss(endAt - sec()), plan.length ? e.l.length + 1 : count, false, true, mode == REST);
   else show(' FrEE ', count);
   syncSubs();
