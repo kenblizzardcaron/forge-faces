@@ -143,11 +143,11 @@ function openDay(i) {
   cur = 0;
   mode = plan.length ? PICK : FREE;
   if (days.length > 1) flash('   dAY', days[day] ? ' ' + lc(days[day]) : '  ', false, false);
-  else draw();
 }
 function enter() {
   readPlan();
   openDay(0);
+  draw();
 }
 // B D N R are lower case in names and day letters; the rest stay upper.
 function lc(c) { return 'BDNR'.indexOf(c) >= 0 ? c.toLowerCase() : c; }
@@ -178,7 +178,6 @@ function show(main, day, colon, lap, pm) {
 // The screen for the current mode; a flash replaces it until its ticks run out.
 function draw() {
   var e = ex[cur], setNo = ('  ' + ((e ? e.l.length : 0) + 1)).slice(-2);
-  if (!Ollee.active()) return;
   if (flashTicks) show(flashMain, flashDay, flashColon, false, flashPM);
   else if (mode == PICK) show(lcdName(e.n), ('  ' + (cur + 1)).slice(-2), false, false, false);
   else if (mode == READY) show(lift(e.w, reps), setNo, false, false, e.w % 1 > 0);
@@ -189,7 +188,6 @@ function draw() {
 // Holds a screen for two clock seconds; a button release or exit() ends it sooner.
 function flash(main, dayText, colon, pm) {
   flashTicks = 2; flashMain = main; flashDay = dayText; flashColon = colon; flashPM = pm;
-  draw();
 }
 // The next exercise after i that still has sets to do; i itself when there is no other.
 function nextEx(i) {
@@ -226,32 +224,34 @@ function clock_second() {
 function ready(t) {
   reps = ex[cur].r[ex[cur].l.length];
   mode = READY;
-  draw();
 }
 function startEx() { ready(sec()); }
-// The screen after a rest ends at t: PICK if the exercise has no sets yet, otherwise READY.
-function afterSet(t) {
-  mode = ex[cur].l.length ? READY : PICK;
-  draw();
+// The screen once a rest is over at t: READY if the coming exercise has sets logged, else PICK.
+function proceed(t) {
+  if (ex[cur].l.length) ready(t);
+  else mode = PICK;
 }
 // Ends the current REST at endAt.
 function phaseEnd() {
-  if (mode == REST) afterSet(endAt);
+  if (mode == REST) proceed(endAt);
 }
-// Logs a set at the exercise's weight, then rests or moves on; the rest counts from the second it's logged.
+// Logs a set at the exercise's weight; the rest or next step is decided in afterSet.
 function logSet(n) {
-  var e = ex[cur], t = sec(), j, g = e.g < 0 ? cfg.rest : e.g;
-  e.l.push([n, e.w]);
+  ex[cur].l.push([n, ex[cur].w]);
   lastEx = cur;
   loggedAt = new Date().getTime();
+  afterSet(sec());
+}
+// After a logged set at t: moves cur on when its exercise is done, then rests, or proceeds at once on a zero rest.
+function afterSet(t) {
+  var e = ex[lastEx], g = e.g < 0 ? cfg.rest : e.g, j;
   if (e.l.length == e.r.length) {
     j = nextEx(cur);
     if (j == cur) { finish(); return; }
     cur = j;
   }
-  if (!g) { afterSet(t); return; }
+  if (!g) { proceed(t); return; }
   mode = REST; endAt = t + g; cueLast = 9;
-  draw();
 }
 // Ends the workout: REVIEW when sets were logged, otherwise back to the start of the day.
 function finish() {
@@ -280,7 +280,7 @@ function button(b, e) {
     else if (mode == REST) fixSet();
   } else if (mode == PICK) startEx();
   else if (mode == READY) logSet(reps);
-  else if (mode == REST) afterSet(sec());
+  else if (mode == REST) proceed(sec());
   draw();
 }
 // Holding A moves to the next workout day; the release then does nothing more.
@@ -288,10 +288,13 @@ function a_long() {
   if (!Ollee.active()) return;
   longFired |= 1 << B_A;
   if (mode == PICK && days.length > 1) openDay(day + 1);
+  draw();
 }
 // Holding L is for a later screen; its release does nothing for now.
 function l_long() {
-  if (Ollee.active()) longFired |= 1 << B_L;
+  if (!Ollee.active()) return;
+  longFired |= 1 << B_L;
+  draw();
 }
 // The platform cancels timers on leave, so a press open at exit never gets its release.
 function exit() { longFired = 0; flashTicks = 0; }
