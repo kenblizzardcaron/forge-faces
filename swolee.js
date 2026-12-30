@@ -7,7 +7,8 @@ var plan = [], days = [''], day = 0, ex = [], cur = 0, cfg = settings;
 // longFired is a bitmask by button id; a flash holds its screen for flashTicks more seconds.
 var longFired = 0, flashTicks = 0, flashMain = '', flashDay = '', flashPM = false;
 // The set in hand: reps on READY, the rest's end in whole seconds, the exercise logged last, and when (ms).
-var reps = 0, endAt = 0, lastEx = 0, loggedAt = 0, cueLast = 9;
+// clock0 is when A started the group, in whole seconds; clock lines rest from it.
+var reps = 0, endAt = 0, lastEx = 0, loggedAt = 0, cueLast = 9, clock0 = 0;
 
 // Whole number from digits only; '', signs, spaces and dots give -1.
 function whole(t) {
@@ -193,6 +194,13 @@ function nextEx(i) {
   }
   return i;
 }
+// Exercise i's group as [first, last]: its line and the s: 1 lines after it, within the day.
+function groupOf(i) {
+  var a = i, b = i;
+  while (a > 0 && ex[a].s) a--;
+  while (b + 1 < ex.length && ex[b + 1].s) b++;
+  return [a, b];
+}
 // Reps after one L press on set i: down one (below 0 wraps to plan + 10); a max-rep last set goes up (past plan + 10 wraps to 0).
 function step(n, line, i) {
   var p = line.r[i];
@@ -222,10 +230,20 @@ function ready(t) {
   reps = e.r[e.l.length];
   mode = READY;
 }
-function startEx() { ready(sec()); }
-// The screen once a rest is over at t: READY if the coming exercise has sets logged, else PICK.
+// A starts the group at its exercise with the fewest logged sets among those with sets left.
+function startEx() {
+  var g = groupOf(cur), k, best = -1;
+  for (k = g[0]; k <= g[1]; k++) {
+    if (ex[k].l.length < ex[k].r.length && (best < 0 || ex[k].l.length < ex[best].l.length)) best = k;
+  }
+  if (best >= 0) cur = best;
+  clock0 = sec();
+  ready(clock0);
+}
+// The screen once a rest is over at t: READY if cur has sets logged or is in the group just rested, else PICK.
 function proceed(t) {
-  if (ex[cur].l.length) ready(t);
+  var g = groupOf(lastEx);
+  if (ex[cur].l.length || (cur >= g[0] && cur <= g[1])) ready(t);
   else mode = PICK;
 }
 // Ends the current REST at endAt.
@@ -240,16 +258,19 @@ function logSet(n) {
   loggedAt = new Date().getTime();
   afterSet(sec());
 }
-// After a logged set at t: moves cur on when its exercise is done, then rests, or proceeds at once on a zero rest.
+// After a logged set at t: a later exercise in the group owing a set goes at once; else the group rests by its last line.
 function afterSet(t) {
-  var e = ex[lastEx], g = e.g < 0 ? cfg.rest : e.g, j;
-  if (e.l.length == e.r.length) {
-    j = nextEx(cur);
-    if (j == cur) { finish(); return; }
-    cur = j;
+  var gr = groupOf(lastEx), n = ex[lastEx].l.length, L = ex[gr[1]], g = L.g < 0 ? cfg.rest : L.g, j = -1, k;
+  for (k = lastEx + 1; k <= gr[1] && j < 0; k++) {
+    if (ex[k].l.length < n && ex[k].l.length < ex[k].r.length) j = k;
   }
-  if (!g) { proceed(t); return; }
-  mode = REST; endAt = t + g; cueLast = 9;
+  if (j >= 0) { cur = j; ready(t); return; }
+  for (k = gr[0]; k <= gr[1] && j < 0; k++) if (ex[k].l.length < ex[k].r.length) j = k;
+  if (j < 0) { j = nextEx(lastEx); if (j == lastEx) { finish(); return; } }
+  cur = j;
+  endAt = L.c ? clock0 + n * g : t + g;
+  if (endAt <= t) { proceed(t); return; }
+  mode = REST; cueLast = 9;
 }
 // Ends the workout: REVIEW when sets were logged, otherwise back to the start of the day.
 function finish() {
@@ -267,10 +288,11 @@ function fixSet() {
 }
 // Acts on release. A hold's bit makes its release do nothing, and any other release ends a flash first.
 // A ignores presses for 2 s after a logged set, on every screen.
+// The gap is taken both ways: the watch's clock is local time and can step back.
 function button(b, e) {
   if (e != E_UP) return;
   if (longFired & (1 << b)) { longFired &= ~(1 << b); return; }
-  if (b == B_A && new Date().getTime() - loggedAt < 2000) return;
+  if (b == B_A && Math.abs(new Date().getTime() - loggedAt) < 2000) return;
   flashTicks = 0;
   if (b == B_L) {
     if (mode == PICK) cur = nextEx(cur);
