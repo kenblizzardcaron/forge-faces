@@ -87,10 +87,10 @@ The databank and the web app use the same line, so the face has one parser:
 | | `8,7,6,5,4` | reps per set (a ladder) |
 | | `17-13` | the same, one rep fewer (or more) each set: 17, 16, 15, 14, 13; up to 10 sets |
 | | `8x20s` | timed work; rests roll on by themselves |
-| weight | `225`, `97.5` | left out = bodyweight. Unit comes from the settings line |
+| weight | `225`, `97.5` (or `97,5`) | left out = bodyweight. Unit comes from the settings line |
 | rest | `1:30`, `10s` | left out = the default rest |
 | | `@2:15` | instead of a rest: a set starts every 2:15 on the clock (EMOM style) |
-| +step | `+5` | next time's increase if every rep was made |
+| +step | `+5`, `+2.5` | next time's increase if every rep was made |
 
 - Longest useful cases that fit 20 characters: `A SQUAT 5x5 225 3:00`, `A CURL 3x12+ 30 1:00`, `TABATA 8x20s 10s`,
   `DIPS 8,7,6,5,4 @2:15`, `SQUAT 17-13 @2:15`. The web app's lines have no 20-character limit.

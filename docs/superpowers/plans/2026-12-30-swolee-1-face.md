@@ -49,7 +49,7 @@
 - `test/swolee-helpers.js`: `load(lines) -> w` = `loadFace('swolee.js', { databank: lines })`
 - `test/swolee-lines.json`: `[{ "line": "...", "want": null | {line} }]`. The web app will run the same file.
 
-Rules the cases can't show on their own: tokens split on spaces, blanks dropped, upper-cased. A lone `A`–`G` first token is the day, unless the next token is already a PLAN. The name is the first word after it and must start with a letter (after an optional `&`); extra words before the PLAN are ignored. After the PLAN, a token starting `@` is a clock start, `+` a step, one `dur()` accepts is the rest, one starting with a digit is the weight (`parseFloat`), and anything else is ignored. Limits, else `null`: 1–39 sets, 1–99 reps, 1–3599 timed seconds; a range has at most 10 sets, and a timed plan can't end in `+`. Weight is 0–999.5, rest 0–3599, step 0–99; out of range means the token is ignored.
+Rules the cases can't show on their own: tokens split on spaces, blanks dropped, upper-cased. A lone `A`–`G` first token is the day, unless the next token is already a PLAN. The name is the first word after it and must start with a letter (after an optional `&`, with or without a space); extra words before the PLAN are ignored. After the PLAN, a token starting `@` is a clock start, `+` a step, one `dur()` accepts is the rest, one starting with a digit and holding only digits, `.`, `,` and the letters of LB/LBS/KG/KGS is the weight (a comma counts as the decimal point), and anything else is ignored, so a mistyped `3:60` can't replace the weight. A step reads halves the same way (`+2.5`). Limits, else `null`: 1–39 sets, 1–99 reps, 1–3599 timed seconds; a range has at most 10 sets, and a timed plan can't end in `+`. Weight is 0–999.5, rest 0–3599, step 0–99; out of range means the token is ignored.
 
 - [ ] **Step 1:** Write `swolee-lines.json` with these cases, each `want` spelled out in full:
 
@@ -65,6 +65,11 @@ Rules the cases can't show on their own: tokens split on spaces, blanks dropped,
 | `PRESS 4-6 97.5 +5` | r [4,5,6], w 97.5, p 5 |
 | `BENCH PRESS 5x5 225lb` | n BENCH, w 225 |
 | `ROW 3x8 100kgs 0s` | w 100, g 0 |
+| `SQUAT 3x5 100 +2.5` | w 100, p 2.5 |
+| `ROW 5x5 97,5` | w 97.5 |
+| `SQUAT 5x5 225 3:60` | w 225, g -1 |
+| `ROW 5x5 135 3x8` | w 135 |
+| `B & DIPS 3x8` | d B, s 1, n DIPS |
 | `T BAR 3x8` / `A 3x8` | n T / n A, d '' |
 | `SQUAT`, `` (empty), `5x5 225`, `ROW 0x5`, `ROW 40x5`, `ROW 3x100`, `ROW 5x`, `ROW 5,,5`, `PIN 12-34`, `12-25 09:00 xmas`, `08:00 -4 22:00 water`, `2020-03-01 sober`, `FAST 16 20:00`, `MO 07:30 gym`, `=KG 20 90` | null |
 
