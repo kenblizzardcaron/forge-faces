@@ -189,6 +189,10 @@ test('L in a rest fixes the set just logged', () => {
   assert.equal(w.main(), '225  4'); assert.deepEqual([...w.ctx.ex[0].l[0]], [4, 225]);
   w.advance(2000); assert.equal(w.main(), ' 258  ');
 });
+test('each set starts at its own planned reps', () => {
+  const w = load(['DIPS 8,7,6 9s']); w.tap('A'); w.tap('L'); w.tap('A'); w.advance(9000); assert.equal(w.main(), '     7');
+  w.tap('L'); w.tap('A'); w.advance(3000); w.tap('A'); assert.equal(w.main(), '     6');
+});
 test('a second read twice beeps once', () => {
   const w = load(PLAN); w.tap('A'); w.tap('A'); w.ctx.cue(3); w.ctx.cue(3); assert.equal(w.beeps.length, 1);
 });
