@@ -11,7 +11,8 @@ var longFired = 0, flashTicks = 0, flashMain = '', flashDay = '', flashPM = fals
 var reps = 0, endAt = 0, lastEx = 0, loggedAt = 0, cueLast = 9, clock0 = 0;
 // rolling is 1 once A has started a timed set; last is the workout just finished, for a later screen.
 // menu is -1 when closed, else the item on top of mode: 0 up, 1 down, 2 next, 3 finish.
-var rolling = 0, last = null, menu = -1;
+// page is the review screen shown; it counts from 0 and leaves past the last.
+var rolling = 0, last = null, menu = -1, page = 0;
 
 // Whole number from digits only; '', signs, spaces and dots give -1.
 function whole(t) {
@@ -181,18 +182,14 @@ function show(main, day, pm, colon, lap) {
 function draw() {
   var e = ex[cur];
   if (flashTicks) show(flashMain, flashDay, flashPM);
-  else if (menu >= 0) showMenu();
+  else if (menu >= 0 && menu < 2) show(pad(Math.floor(e.w), 6), menu ? ' d' : ' U', e.w % 1 > 0);
+  else if (menu >= 0) show(menu == 2 ? ' nEHt ' : ' End  ', '');
+  else if (mode == REVIEW) show.apply(null, pageAt(page));
   else if (mode == PICK) show(lcdName(e.n), cur + 1);
   else if (mode == READY) show(e.t ? mss(reps) : lift(e.w, reps), e.l.length + 1, e.w % 1 > 0, e.t == 1);
   else if (live()) show(mss(endAt - sec()), e.l.length + 1, false, true, mode == REST);
-  else show(mode == REVIEW ? ' donE ' : ' FrEE ', '');
+  else show(' FrEE ', '');
   syncSubs();
-}
-// Weight items show the weight with U or d; next and finish show their words.
-function showMenu() {
-  var e = ex[cur];
-  if (menu < 2) show(pad(Math.floor(e.w), 6), menu ? ' d' : ' U', e.w % 1 > 0);
-  else show(menu == 2 ? ' nEHt ' : ' End  ', '');
 }
 // A rest or work phase is running: the only mode with a clock to count.
 function live() { return mode == REST || mode == WORK; }
@@ -323,8 +320,21 @@ function finish() {
   menu = -1;
   if (!loggedSets()) { openDay(day); return; }
   last = { d: days[day], x: ex };
-  mode = REVIEW;
+  mode = REVIEW; page = 0;
   flash(' donE ', '');
+}
+// Review page p as [main, day, pm, colon], counted down through last.x; nothing past the last page.
+function pageAt(p) {
+  var k, j, e;
+  for (k = 0; k < last.x.length; k++) {
+    e = last.x[k];
+    if (!e.l.length) continue;
+    if (!p--) return [lcdName(e.n), k + 1, false, false];
+    for (j = 0; j < e.l.length; j++) {
+      if (!p--) return e.t ? [mss(e.l[j][0]), j + 1, false, true] : [lift(e.l[j][1], e.l[j][0]), j + 1, e.l[j][1] % 1 > 0, false];
+    }
+    if (e.p > 0 && e.l.length == e.r.length && e.l.every(function (s, n) { return s[0] >= e.r[n]; }) && !p--) return [' nE' + pad(Math.floor(e.w + e.p), 3), '', (e.w + e.p) % 1 > 0, false];
+  }
 }
 // L in a rest fixes the set just logged and flashes it, with the PM light on a half weight.
 function fixSet() {
@@ -343,6 +353,10 @@ function button(b, e) {
   if (menu >= 0) {
     if (b == B_L) menu = (menu + 1) % 4;
     else menuDo();
+  } else if (mode == REVIEW) {
+    // Past the last page L leaves too; the next day after the one reviewed, or the first if its letter is gone.
+    if (b == B_L) page++;
+    if (b == B_A || !pageAt(page)) { readPlan(); openDay(days.indexOf(last.d) + 1); }
   } else if (b == B_L) {
     if (mode == PICK) cur = nextEx(cur);
     else if (mode == READY && !ex[cur].t) reps = step(reps, ex[cur], ex[cur].l.length);
@@ -368,15 +382,18 @@ function menuDo() {
 function a_long() {
   if (!Ollee.active()) return;
   longFired |= 1 << B_A;
-  if (mode == PICK && days.length > 1) openDay(day + 1);
+  if (mode == PICK && days.length > 1 && !loggedSets() && menu < 0) openDay(day + 1);
   draw();
 }
-// Holding L is for a later screen; its release does nothing for now.
+// Holding L opens the menu, or the review of last from PICK; its release does nothing.
 function l_long() {
   if (!Ollee.active()) return;
   longFired |= 1 << B_L;
   if (menu >= 0) menu = -1;
-  else if (mode == READY || live() || (mode == PICK && loggedSets())) menu = 0;
+  else if (mode == PICK && !loggedSets()) {
+    if (last) { mode = REVIEW; page = 0; }
+    else flash('no LOG', '');
+  } else if (mode != REVIEW && mode != FREE) menu = 0;
   draw();
 }
 // The platform cancels timers on leave, so a press open at exit never gets its release.
