@@ -56,6 +56,9 @@ What the research on 2026-12-30 found:
   (up to 20 ASCII characters), and a description that matches what the face does.
 - Pushes: not 9 AM–5 PM MT, Mon–Fri. Both repos push straight to `main` once tests pass; no PRs.
 
+**Checked without a watch (2026-12-30):** `swolee.min.js` replayed in Espruino 2v29 (Linux build) gave the same draws and beeps as the Node harness
+over 400 random sessions. Memory there: about 1130 variable blocks with a ten-line databank and a workout logged, against about 645 for RepLadder.
+
 **Not yet known** (phase 0 finds out): whether the databank survives a reboot, whether Chrome can reach the Forge
 Bluetooth service on current firmware, and how much memory a face gets. The databank and Bluetooth docs are
 Ollee's; faces using both are posted in `forge-apps`, but we haven't run either on our watch. Ken's own October
