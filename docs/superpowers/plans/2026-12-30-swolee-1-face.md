@@ -262,7 +262,7 @@ test('timed sets run by themselves', () => {
   w.tap('A'); w.advance(20000); assert.equal(w.main(), ' 010  '); assert.equal(w.lap, true);
   w.advance(10000); assert.equal(w.main(), ' 020  '); assert.equal(w.day(), ' 2'); assert.equal(w.lap, false);
   w.advance(20000); assert.equal(w.main(), ' donE '); assert.equal(w.beeps.length, 12);
-  assert.deepEqual(w.ctx.last.x[0].l.map((s) => [...s]), [[20, 0], [20, 0]]);
+  assert.deepEqual([...w.ctx.last.x[0].l].map((s) => [...s]), [[20, 0], [20, 0]]);
 });
 test('coming back to a clocked exercise starts its clock afresh', () => {
   const w = load(['DIPS 8,7,6 @1:00', 'ROW 1x8']); w.tap('A'); w.tap('A'); w.advance(60000);
