@@ -324,6 +324,7 @@ test('a reboot starts over from the databank', () => {
 
 - Menu screens: day ` U` or ` d` with the weight right-aligned (`   225`); ` nEHt `; ` End  `. It opens from READY, REST and WORK, and from PICK once a set is logged in this workout. `finish()` closes it.
 - Review pages, per exercise with logged sets: its name (day digits = its place), each set (day digits = set number), then ` nE` + next weight in 3 cells if `p` > 0 and every planned set reached its reps. A, or L past the last page, leaves: `readPlan()`, then the day after `last.d` (the first day if that letter is gone). Hold L on PICK with nothing logged opens the review of `last`, or flashes `no LOG`.
+- Hold A on PICK changes the day only while nothing is logged: a new day would throw the sets away.
 
 - [ ] **Step 1:** Write failing tests. `menu.test.js`:
 
@@ -369,6 +370,10 @@ test('then the next day; hold L brings the review back', () => {
 test('hold L between exercises opens the menu, not the old review', () => {
   const w = load(['SQUAT 1x5 225 9s', 'ROW 1x8']); w.tap('A'); w.tap('A'); w.advance(9000); assert.equal(w.main(), '   rOW');
   w.hold('L', 1600); assert.equal(w.day(), ' U'); assert.equal(w.ctx.ex[0].l.length, 1);
+});
+test('hold A between exercises keeps the logged sets', () => {
+  const w = load(['A SQUAT 1x5 225 9s', 'A ROW 1x8', 'B DIPS 1x8']); w.tap('A'); w.tap('A'); w.advance(9000);
+  w.hold('A', 1100); assert.equal(w.main(), '   rOW'); assert.equal(w.ctx.ex[0].l.length, 1);
 });
 test('no workout yet', () => { const w = load(['ROW 1x8']); w.hold('L', 1600); assert.equal(w.main(), 'no LOG'); });
 ```

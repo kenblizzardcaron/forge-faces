@@ -131,7 +131,7 @@ M stays the watch's. Buttons act on release, so a hold never also logs a set.
 | --- | --- | --- | --- |
 | **A** | start this exercise | log the set as shown, start the rest | end the rest now |
 | **L** | next exercise | one rep fewer; one **more** on a max-rep set | fix the set just logged, the same way |
-| Hold **A** | next day | plates per side | plates for the next set |
+| Hold **A** | next day, until a set is logged | plates per side | plates for the next set |
 | Hold **L** | review and sync; the menu once a set is logged | menu | menu |
 
 - A does nothing for 2 s after a set is logged, so a double press can't skip the rest.
