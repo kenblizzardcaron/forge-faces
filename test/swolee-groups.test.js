@@ -25,3 +25,7 @@ test('sets on the clock keep their starts, early or late', () => {
   w.advance(200000); w.tap('A'); assert.equal(w.main(), '     6');
   w.advance(10000); w.tap('A'); assert.equal(w.main(), ' 100  ');
 });
+test('coming back to a clocked exercise starts its clock afresh', () => {
+  const w = load(['DIPS 8,7,6 @1:00', 'ROW 1x8']); w.tap('A'); w.tap('A'); w.advance(60000);
+  w.ctx.mode = w.ctx.PICK; w.tap('A'); w.advance(2000); w.tap('A'); assert.equal(w.main(), ' 058  ');
+});

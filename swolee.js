@@ -268,7 +268,8 @@ function afterSet(t) {
   for (k = gr[0]; k <= gr[1] && j < 0; k++) if (ex[k].l.length < ex[k].r.length) j = k;
   if (j < 0) { j = nextEx(lastEx); if (j == lastEx) { finish(); return; } }
   cur = j;
-  endAt = L.c ? clock0 + n * g : t + g;
+  if (L.c) clock0 += g;
+  endAt = L.c ? clock0 : t + g;
   if (endAt <= t) { proceed(t); return; }
   mode = REST; cueLast = 9;
 }
