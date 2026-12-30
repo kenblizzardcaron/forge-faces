@@ -13,6 +13,8 @@ var reps = 0, endAt = 0, lastEx = 0, loggedAt = 0, cueLast = 9, clock0 = 0;
 // menu is -1 when closed, else the item on top of mode: 0 up, 1 down, 2 next, 3 finish.
 // page is the review screen shown; it counts from 0 and leaves past the last.
 var rolling = 0, last = null, menu = -1, page = 0;
+// plate is the open plates page (-1 closed); plateOff is 1 when the plates can't make the weight.
+var plate = -1, plateOff = 0;
 
 // Whole number from digits only; '', signs, spaces and dots give -1.
 function whole(t) {
@@ -169,6 +171,16 @@ function lift(w, reps) { return pad(w ? Math.floor(w) : '', 3) + pad(reps, 3); }
 // Minutes in 2 cells, seconds in 2, then 2 blanks; the colon is drawn apart.
 function mss(s) { return pad(Math.floor(s / 60), 2) + ('0' + s % 60).slice(-2) + '  '; }
 function sec() { return Math.round(new Date().getTime() / 1000); }
+// Plates per side for w, heaviest first as [size, count]; plateOff is 1 when the rest is left over.
+function plates(w) {
+  var sizes = cfg.kg ? [25, 20, 15, 10, 5, 2.5, 1.25] : [45, 35, 25, 10, 5, 2.5], rem = Math.max(0, (w - cfg.bar) / 2), out = [], k, n;
+  for (k = 0; k < sizes.length; k++) {
+    n = Math.floor(rem / sizes[k]);
+    if (n) { out.push([sizes[k], n]); rem -= n * sizes[k]; }
+  }
+  plateOff = rem > 0;
+  return out;
+}
 
 // Sets every light each time, so nothing stays on from another screen; an unpassed light is off.
 function show(main, day, pm, colon, lap) {
@@ -180,10 +192,11 @@ function show(main, day, pm, colon, lap) {
 }
 // The screen for the current mode; a flash replaces it until its ticks run out.
 function draw() {
-  var e = ex[cur];
+  var e = ex[cur], pg;
   if (flashTicks) show(flashMain, flashDay, flashPM);
   else if (menu >= 0 && menu < 2) show(pad(Math.floor(e.w), 6), menu ? ' d' : ' U', e.w % 1 > 0);
   else if (menu >= 0) show(menu == 2 ? ' nEHt ' : ' End  ', '');
+  else if (plate >= 0 && (pg = plates(e.w)[plate])) show(pad(pg[0] == 2.5 ? 2 : pg[0] == 1.25 ? '1 25' : pg[0], 6), pad(pg[1], 2), pg[0] == 2.5, false, plateOff);
   else if (mode == REVIEW) show.apply(null, pageAt(page));
   else if (mode == PICK) show(lcdName(e.n), cur + 1);
   else if (mode == READY) show(e.t ? mss(reps) : lift(e.w, reps), e.l.length + 1, e.w % 1 > 0, e.t == 1);
@@ -289,6 +302,7 @@ function proceed(t) {
 }
 // Ends the current REST at endAt, or a WORK phase with its full planned seconds, logged from endAt so times don't drift.
 function phaseEnd() {
+  plate = -1;
   if (mode == REST) proceed(endAt);
   else if (mode == WORK) logSet(reps, endAt);
 }
@@ -318,6 +332,7 @@ function afterSet(t) {
 // Ends the workout: REVIEW when sets were logged, otherwise back to the start of the day.
 function finish() {
   menu = -1;
+  plate = -1;
   if (!loggedSets()) { openDay(day); return; }
   last = { d: days[day], x: ex };
   mode = REVIEW; page = 0;
@@ -353,6 +368,9 @@ function button(b, e) {
   if (menu >= 0) {
     if (b == B_L) menu = (menu + 1) % 4;
     else menuDo();
+  } else if (plate >= 0) {
+    plate++;
+    if (plate >= plates(ex[cur].w).length) plate = -1;
   } else if (mode == REVIEW) {
     // Past the last page L leaves too; the next day after the one reviewed, or the first if its letter is gone.
     if (b == B_L) page++;
@@ -382,13 +400,19 @@ function menuDo() {
 function a_long() {
   if (!Ollee.active()) return;
   longFired |= 1 << B_A;
-  if (mode == PICK && days.length > 1 && !loggedSets() && menu < 0) openDay(day + 1);
+  if (menu < 0 && plate >= 0) plate = -1;
+  else if (menu < 0 && mode == PICK && days.length > 1 && !loggedSets()) openDay(day + 1);
+  else if (menu < 0 && (mode == READY || mode == REST) && ex[cur].w > 0) {
+    if (plates(ex[cur].w).length) plate = 0;
+    else flash('   bAr', '');
+  }
   draw();
 }
 // Holding L opens the menu, or the review of last from PICK; its release does nothing.
 function l_long() {
   if (!Ollee.active()) return;
   longFired |= 1 << B_L;
+  plate = -1;
   if (menu >= 0) menu = -1;
   else if (mode == PICK && !loggedSets()) {
     if (last) { mode = REVIEW; page = 0; }
