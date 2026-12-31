@@ -48,7 +48,7 @@ Your workout on your wrist. Lift, tap, rest, repeat. Then one tap on your phone 
 
 ## Set it up
 
-**You need:** an Ollee Watch with Forge, a free [wger](https://wger.de) account with a workout in it, and Chrome or Edge on Android or a computer. **Safari won't work,** so no iPhone or iPad.
+**You need:** an Ollee Watch with Forge, a free [wger](https://wger.de) account with a workout in it, and Chrome or Edge on Android or a computer. **iPhone or iPad:** Safari and Chrome won't work there. The free [Bluefy](https://apps.apple.com/us/app/bluefy-web-ble-browser/id1492822055) browser might, but it's untested.
 
 **Put it on your watch (once)**
 
