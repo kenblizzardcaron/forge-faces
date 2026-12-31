@@ -1,41 +1,47 @@
-# Swolee — design
+# wger for Ollee — design
 
-A lifting app for the Ollee Watch: one published Forge face, plus a web app. "Swolee" is a working title.
+A lifting face for the Ollee Watch that works with [wger](https://wger.de), the open-source workout manager: one published
+Forge face, plus a small web page that connects the two.
+
+**Unofficial.** It has no connection to the wger project. Ken chose wger as an open platform to build on, and the guide, the
+page and the store listing all say so. It doesn't use wger's logo.
 
 ## Intent
 
-Ken wants to make the best workout app on the Ollee, feature-rich and aimed at gym bros. RepLadder is built
-around ladders, which he likes but doesn't want to force on anyone; here a ladder is one kind of program.
-It should be more marketable than RepLadder and visible as one entry in the Ollee Discord's `forge-apps`
-forum, then in the Forge App Store.
+Ken wants the best workout app on the Ollee, feature-rich and aimed at gym bros, without forcing anyone into ladders. On
+2026-12-30 he went all in on wger: its name, its programs and its history, instead of our own brand and our own program editor.
 
 What the research on 2026-12-30 found:
 
-- `forge-apps` had 43 posts, no workout face, and nothing under its Fitness tag.
-- The real rival is the watch's own interval timer (10 presets). Complaints: changing the time means
-  editing every interval, and its 10 s beep is too long for 20–30 s intervals. One member wants to set an
-  interval length and a repeat count; another times about 25 one-minute rests per gym session.
-- Another member said in October that they plan a workout timer face. Being early matters.
+- Ollee's `forge-apps` forum had 43 posts, no workout face, and nothing under its Fitness tag. The real rival is the watch's
+  own interval timer; people find changing it cumbersome.
+- **wger** is free, with nothing to host (wger.de) or self-hosted, and its API is open to any account. Its phone app is on
+  Google Play (10,000+ downloads) and F-Droid. It has no official watch app. One outside developer has an unofficial Wear OS app in progress.
+- **openGym** has a richer app and a watch protocol, but every lifter needs their own server. **Lyfta** has the biggest audience,
+  but its API can't accept a finished workout. Neither is in this design.
 
 ## Goals
 
-- Install one face, type a line or two in the Ollee app, and lift. No account and no web app needed.
+- Install one face, type a line or two in the Ollee app, and lift. No account needed.
 - At the rack: see the exercise, set, weight and reps, log a set with one press, and hear when rest is over.
-- With the web app: write any program, have weights go up by rule, and keep history, records and charts.
-- Cover straight sets, max-rep sets, supersets, timed intervals, sets on the clock and ladders. Ken's own routine (five sets starting
-  at 0:00, 2:15, 4:30, 6:45 and 9:00) must fit in one line.
+- With a wger account: today's workout goes to the watch, and the sets you did come back to wger.
+- Straight sets, max-rep sets, supersets, timed work, sets on the clock and ladders. Ken's own routine (five sets starting at 0:00,
+  2:15, 4:30, 6:45 and 9:00, with every set going up one rep only after all five are made) must work end to end.
 
 ## Non-goals
 
-- No Android app, unless browser Bluetooth fails its hardware check (phase 0). Then we decide again.
-- No accounts, server or social features. Nothing leaves the browser unless you export it.
-- No exercise videos, rep detection or heart rate.
-- RepLadder stays as it is. Swolee doesn't replace its scored ladder.
+- No program editor, history or charts of our own. wger has them.
+- No Android app, unless browser Bluetooth fails its hardware check. Then we decide again.
+- No server of ours. The page talks from your browser straight to wger.
+- No body weight, nutrition, heart rate or exercise videos.
+- RepLadder stays as it is.
 
 ## Anti-goals (a failure even if it works)
 
-- Needing the web app before the first set.
-- Losing a logged workout without warning.
+- Needing wger before the first set.
+- Looking official: anyone who thinks the wger project made this has been misled.
+- Losing a logged workout without warning, or logging one twice.
+- Changing someone's wger routine without them turning that on.
 - Long or repeated beeping in a gym.
 - A post or guide that promises something we haven't seen work on a real watch.
 
@@ -56,7 +62,18 @@ What the research on 2026-12-30 found:
   (up to 20 ASCII characters), and a description that matches what the face does.
 - Pushes: not 9 AM–5 PM MT, Mon–Fri. Both repos push straight to `main` once tests pass; no PRs.
 
-**Checked without a watch (2026-12-30):** `swolee.min.js` replayed in Espruino 2v29 (Linux build) gave the same draws and beeps as the Node harness
+**wger facts, tested 2026-12-30** on a private copy (2.8.0-dev.6, the version wger.de runs). The last one was checked on wger.de itself:
+
+- `routine/{id}/date-sequence-gym/` gives each day's workout set by set: reps, weight, unit, rest and comment, with supersets already interleaved.
+- `workoutsession` and `workoutlog` take an id chosen by the sender and refuse the same id again with a 400, so a retry can't log a set twice.
+- `workoutlog/?exercise=…&ordering=-weight&limit=1` gives the best weight so far.
+- A ladder needs one entry per set, and wger's own progression moves each entry separately: missing a rep on set 3 of 8, 7, 6, 5, 4
+  gives 9, 8, 6, 6, 5 next time.
+- A `+1` step written to all five entries moves the whole ladder to 9, 8, 7, 6, 5, and wger refuses a second step for the same round.
+- A routine can last 120 days at most.
+- wger.de's CORS reply lets a page on another site read and write with an API key. No real account was used, so a real write is still to be tried.
+
+**Checked without a watch (2026-12-30):** `wger.min.js` replayed in Espruino 2v29 (Linux build) gave the same draws and beeps as the Node harness
 over 400 random sessions. Memory there: about 1130 variable blocks with a ten-line databank and a workout logged, against about 645 for RepLadder.
 
 **Not yet known** (phase 0 finds out): whether the databank survives a reboot, whether Chrome can reach the Forge
@@ -66,18 +83,18 @@ note in `multitimer.md` says the firmware didn't expose the Forge service then.
 
 ## Approaches
 
-| | How workouts reach the watch | Trade-off |
+| | What it is | Trade-off |
 | --- | --- | --- |
-| **Databank** | One line per exercise, typed in the Ollee app | iPhone and Android, nothing extra; 10 short lines, results stay on the watch |
-| **Bluetooth from the web app** | The page sends the workout and collects results | Full loop; needs a browser with Web Bluetooth |
-| **Built per person** | The web app bakes a program into a face file | Both phones; reload on every change, and no single face to list |
+| **wger, plus typed lines** (picked) | wger holds programs and history; the databank still works alone | Free for everyone, small page; needs a wger account for the full loop |
+| **openGym** | The same, through its watch protocol | Its docs describe reps per set within one exercise, but every lifter needs a server |
+| **Our own web app** | Program editor, history and charts by us | Most work, and one more place to keep your data |
 
-Ken picked **databank and Bluetooth together in one published face** (2026-12-30), because it needs a single
-`forge-apps` entry. The databank is the way in for everyone, and the web app adds programs and history.
+Ken picked wger, under wger's name, on 2026-12-30. Ken had already picked **one published face fed by both the databank
+and Bluetooth**, because it needs a single `forge-apps` entry. That stands.
 
 ## The workout line
 
-The databank and the web app use the same line, so the face has one parser:
+The databank and the page use the same line, so the face has one parser:
 
 `[day] NAME PLAN [weight] [rest] [+step]`
 
@@ -96,7 +113,7 @@ The databank and the web app use the same line, so the face has one parser:
 | +step | `+5`, `+2.5` | next time's increase if every rep was made |
 
 - Longest useful cases that fit 20 characters: `A SQUAT 5x5 225 3:00`, `A CURL 3x12+ 30 1:00`, `TABATA 8x20s 10s`,
-  `DIPS 8,7,6,5,4 @2:15`, `SQUAT 17-13 @2:15`. The web app's lines have no 20-character limit.
+  `DIPS 8,7,6,5,4 @2:15`, `SQUAT 17-13 @2:15`. Lines sent over Bluetooth have no 20-character limit.
 - **Settings line** (optional): `=KG 20 90` is kilograms, a 20 kg bar and a 90 s default rest. Without it: pounds, 45, 90 s.
 - Case doesn't matter, extra words in a name are dropped (`BENCH PRESS 5x5`), and a unit on a weight is fine (`225lb`). A line without a valid PLAN is **ignored**, because people keep other things in the databank.
 - The face reads the databank each time the pick screen opens; a workout in progress keeps the lines it started with.
@@ -158,8 +175,8 @@ M stays the watch's. Buttons act on release, so a hold never also logs a set.
 
 ### Records
 
-A new record is a heavier weight than your best for that exercise, or more reps at your best weight. The best comes from the web
-app with the plan, so records need Bluetooth.
+A new record is a heavier weight than your best for that exercise, or more reps at your best weight. The page
+looks up the best in wger and sends it with the plan, so records need Bluetooth.
 
 ### What the watch remembers
 
@@ -171,33 +188,43 @@ app with the plan, so records need Bluetooth.
 
 Works while the face is on its pick, review or finished screen; there's no Bluetooth listening in the background.
 
-1. You disconnect the Ollee app, open the web app and press **Connect**.
+1. You disconnect the Ollee app, open the page and press **Connect watch**.
 2. The watch says which version it speaks and how many workouts it holds.
-3. The page collects the workouts and saves them, **then** tells the watch it may drop them.
-4. The page works out the next weights and sends the days of the program, with your bests.
+3. The page collects the workouts and saves them in the browser, **then** tells the watch it may drop them.
+4. The page sends them to wger. With no internet they wait in the browser and go later; the page shows how many are waiting.
+5. The page reads the next workout from wger and sends it to the watch, with your bests.
 
 - The watch swaps in a new plan only when all of it has arrived and its checksum matches; otherwise the old one stays.
-- Every workout has an id, so sending it twice never logs it twice.
+- Each workout and set gets its wger id once, when the page first saves it, so sending again never logs it twice.
 - An older face and a newer page (or the reverse) say so instead of guessing.
+- A workout from typed lines has no wger routine. The page asks which wger exercise each name is, remembers it, and logs it as a workout of its own.
 
-## The web app: `/ollee/swolee/` (kenblizzardcaron-11ty)
+## The page: `/ollee/wger/` (kenblizzardcaron-11ty)
 
-Built on the shared `/ollee/` pieces (LCD, emulated watch, styles, guide renderer, service worker), so it also works offline.
+Built on the shared `/ollee/` pieces (LCD, emulated watch, styles, service worker).
 
-- **Program editor:** plain text, using the workout line plus the rules below, with errors marked by line and a preview on the
-  emulated watch.
-- **Rules:** `+5` when every rep is made; `3x8-12` works up the reps, then adds weight; `-10%/3` drops 10% after 3 misses
-  in a row; `5x75%` of a training max; `Week 1`, `Week 2`… blocks; `+1r` adds a rep to each set (ladders).
-- **Templates:** 5x5, 5/3/1-style, push/pull/legs, upper/lower, full body, a bodyweight ladder on the clock (Ken's routine). Plain descriptive
-  names, no other app's branding.
-- **Warm-ups:** can be added as ordinary lines before a heavy exercise.
-- **Send to watch**, two ways: Bluetooth, or **Copy for databank**, which shows a day's lines and warns about any over 20
-  characters or past the tenth.
-- **Log by hand** (iPhone, or no sync): the day filled in as planned, with "Done as planned" and per-set fixes.
-- **History:** workouts, records, estimated one-rep max (Epley) and weekly volume per exercise, with a text summary for each chart.
-- **Your data** stays in that browser. Export a full backup (JSON) or history (CSV), restore a backup, and get a reminder
-  when the last backup is over 30 days old.
-- Where the browser has no Web Bluetooth, the page says so and leads with **Copy for databank**.
+- **Sign in:** you paste an API key from wger's settings. We never ask for a password. The key stays in that browser, **Sign out** erases it,
+  and the page says plainly that a key can do anything your account can.
+- **Your own server:** the address is a setting; wger.de is the default. It must be HTTPS.
+- **Today:** picks the active routine and today's day, shows it as the watch will, and lets you choose another day.
+- **To the watch**, two ways: Bluetooth, or **Copy for databank**, which gives lines of up to 20 characters and warns about anything that
+  doesn't fit. Copying works on iPhone too.
+- **Log as planned:** for people without Bluetooth: today's workout with per-set fixes, sent to wger.
+- **Names:** the watch shows 6 letters, so the page suggests a short name for each exercise and you can change it.
+
+| In wger | On the watch |
+| --- | --- |
+| consecutive entries of one exercise | one line, reps per set (a ladder) |
+| a rep range, 8–12 | 8, and L adds a rep |
+| unit "Until Failure" or "Max Reps" | a max-rep set |
+| unit "Seconds" or "Minutes" | timed work |
+| rest | the rest after each set |
+| `@2:15` in the entry's comment | a set starts every 2:15 |
+| anything else (distance, plates, speed) | left out, and the page says which |
+
+- **Whole-ladder steps** (off by default, per exercise): when every set was made, the page adds one rep to every set in wger; otherwise it changes nothing.
+  It refuses if the exercise already has wger progression rules, so the two never stack.
+- **First line of the page and the guide:** unofficial, no connection to wger, chosen as an open platform to build on.
 
 ## Phases
 
@@ -205,17 +232,20 @@ Each phase gets its own plan and ships on its own.
 
 | Phase | What | Done when |
 | --- | --- | --- |
-| **0. Tools and watch checks** | Update the `upstream` submodule. Teach `tools/harness.js` the databank, `clock_second`, `send` and the connect events. Add the missing hook names to `RESERVED`. Run a small probe face on Ken's watch | The unknowns above are answered here, in this file |
-| **1. The face** | Everything above except sync, records and keeping several workouts; `swolee.md` guide; hosted emulator link | Tests pass, Ken has lifted with it, the `forge-apps` post is up under Fitness |
-| **2. The web app** | Everything except Bluetooth | Tests pass, a program goes from page to databank to log |
-| **3. Sync** | Bluetooth both ways, and records | A real workout makes the round trip |
+| **0. Tools and watch checks** | Tools are done. The probe face waits for Ken's Forge access | The unknowns above are answered here, in this file |
+| **1. The face** | Built and in the emulator. Three real workouts and the `forge-apps` post wait for Forge access | The post is up under Fitness |
+| **2. The page, without Bluetooth** | Sign in, today's workout, copy for databank, log as planned, whole-ladder steps. **Needs no watch, so it's next** | Tests pass, and a workout goes wger → databank lines → emulated watch → wger |
+| **3. Bluetooth** | Both ways, records, keeping several workouts | A real workout makes the round trip |
 | **4. Store** | Submit when the Forge App Store opens (early 2027) | Approved |
+
+**Before the `forge-apps` post or the store:** Ken asks wger's maintainer whether the name is fine. Ollee's store refuses faces that "copy or
+impersonate someone else's work or brand", so a yes in writing is worth having. If it's a no, the name changes and nothing else does.
 
 - **Why `RESERVED` first:** `face-build.js` doesn't list `clock_second`, `ble_connect` or `ble_disconnect`, so the minifier
   would rename those hooks and the watch would never call them.
 - **Phase 0 checks on the watch:** a typed databank line reads back exactly, and still does after a reboot; Chrome on Android
   finds the watch and gets a reply from the probe face; how many workouts fit in memory. The probe goes in an unused Forge slot.
-- **If Bluetooth fails:** phases 1 and 2 ship as designed, and an Android app becomes a separate decision.
+- **If Bluetooth fails:** phases 1 and 2 stand as they are, and an Android app becomes a separate decision.
 - Ken posts to Discord himself; the text is drafted for him.
 
 ## Size
@@ -228,24 +258,25 @@ the line parser, logging, rest timer, max-rep sets, supersets, timed work, sets 
 
 - **Face:** `node --test` with the harness. Every PLAN form, junk databank lines ignored, day letters, wraps and fixes, supersets,
   timed runs, sets on the clock (logged early and late), rest on and off screen, beep counts, half weights, plate sums in both units, the `lcd-helpers` check on every fixed
-  string, reboot falling back to the databank, `swolee.min.js` size, and that every hook name survives the build.
+  string, reboot falling back to the databank, `wger.min.js` size, and that every hook name survives the build.
 - **Sync:** a fake phone in the harness: dropped, repeated and reordered frames, a bad checksum, a repeated workout, a version mismatch.
-- **Shared parser cases:** one file of example lines and expected results, run against both the face and the web app.
-- **Web app:** unit tests for the rules and one-rep max; e2e for edit, copy, log, backup and restore; axe with 0 violations; reflow at 320 px.
+- **Shared parser cases:** `test/wger-lines.json`, run against both the face and the page.
+- **The page:** unit tests for every row of the wger table and the ladder step, against recorded wger replies; one end-to-end run against the
+  private copy in `~/wger-test`; failures (bad key, no internet, half a workout sent, server error); axe with 0 violations; reflow at 320 px. Never tested by writing to a real wger.de account.
 - **Controller visual check:** every screen on the emulated LCD, both page themes, phone and desktop.
 - **On the watch:** at least three real workouts before the post, one of them switching faces mid-rest.
 
 ## Calls made while writing (not Ken's words, easy to change)
 
-- The name Swolee. A web search found no fitness app called that; the store's names aren't searchable yet.
-- Pounds, a 45 lb bar and a 90 s rest as defaults.
+- The name "wger for Ollee", and leaving wger's logo out unless its maintainer says yes.
+- An API key instead of a password.
+- Whole-ladder steps written by the page, off by default.
+- `@2:15` in an entry's comment as the way to say "on the clock".
+- Pounds, a 45 lb bar and a 90 s rest as defaults for typed lines; lines from wger carry their own unit.
 - The button layout, the 3-2-1 beep, and PM as "add half".
-- Records only through sync, and next weights shown rather than applied for databank users.
-- Warm-ups, deloads and percentages live only in the web app, to save bytes.
-- Not in this version: importing history from Liftosaur or other apps. It's the first candidate afterwards.
 
 ## Left to the builder
 
 - The byte layout of the sync messages, within the rules above.
 - Internal state, how logged sets are packed in memory, and exact LCD spellings not marked ✓.
-- The page's layout and storage engine.
+- The page's layout, and how it stores waiting workouts.
