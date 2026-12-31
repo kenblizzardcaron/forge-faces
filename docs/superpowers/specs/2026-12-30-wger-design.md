@@ -1,5 +1,9 @@
 # wger (unofficial) — design
 
+> **Changed on 2026-12-30, after approval:** wger is required, and nobody types databank lines. The page sends the workout over
+> Bluetooth to stock firmware, keeps the owner's other entries where there's room, and logs sets back. The owner's progression
+> rule adds reps in total, one set at a time in turn; the earlier "+1 to every set" was a misreading.
+
 A lifting face for the Ollee Watch that works with [wger](https://wger.de), the open-source workout manager: one published
 Forge face, plus a small web page that connects the two.
 
@@ -26,7 +30,7 @@ What the research on 2026-12-30 found:
 - At the rack: see the exercise, set, weight and reps, log a set with one press, and hear when rest is over.
 - With a wger account: today's workout goes to the watch, and the sets you did come back to wger.
 - Straight sets, max-rep sets, supersets, timed work, sets on the clock and ladders. Ken's own routine (five sets starting at 0:00,
-  2:15, 4:30, 6:45 and 9:00, with every set going up one rep only after all five are made) must work end to end.
+  2:15, 4:30, 6:45 and 9:00, with one rep added in total, to one set in turn, only after all five are made) must work end to end.
 
 ## Non-goals
 
@@ -222,7 +226,7 @@ Built on the shared `/ollee/` pieces (LCD, emulated watch, styles, service worke
 | `@2:15` in the entry's comment | a set starts every 2:15 |
 | anything else (distance, plates, speed) | left out, and the page says which |
 
-- **Whole-ladder steps** (off by default, per exercise): when every set was made, the page adds one rep to every set in wger; otherwise it changes nothing.
+- **Whole-ladder steps** (off by default, per exercise): when every set was made, the page adds a chosen number of reps in total, one set at a time in turn, up to a goal; otherwise it changes nothing.
   It refuses if the exercise already has wger progression rules, so the two never stack.
 - **First line of the page and the guide:** unofficial, no connection to wger, chosen as an open platform to build on.
 
