@@ -7,7 +7,7 @@ function load(lines) {
 
 // Shared lines that parse (want is set); the rest are junk for the databank.
 const VALID = require('./wger-lines.json').filter((c) => c.want).map((c) => c.line);
-// Extra picks so random sessions reach quiet, the kg and lb steps, and the next-weight review page.
+// Extra picks so random sessions reach the quiet light and short rests.
 const PICKS = VALID.concat(['=KG 20 60', '=LB 45 90 Q', 'ROW 1x5 135 9s +5', 'PRESS 1x5 22.5 0s +2.5']);
 
 // Small seeded generator (mulberry32), so a seed replays the same session.
@@ -23,7 +23,7 @@ function rng(seed) {
 }
 
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 =+-:,.@&';
-const ON = [[0.5, 'tap'], [0.1, 'hold'], [0.2, 'advance'], [0.05, 'leave'], [0.05, 'minute'], [0.05, 'change'], [0.02, 'empty'], [0.03, 'refill']];
+const ON = [[0.45, 'tap'], [0.05, 'rx'], [0.1, 'hold'], [0.2, 'advance'], [0.05, 'leave'], [0.05, 'minute'], [0.05, 'change'], [0.02, 'empty'], [0.03, 'refill']];
 const OFF = [[0.3, 'advance'], [0.15, 'minute'], [0.25, 'change'], [0.05, 'empty'], [0.05, 'refill'], [0.2, 'return']];
 
 function pickAction(table, x) {
@@ -46,6 +46,7 @@ function session(w, seed, steps, check) {
       if (name === 'tap') w.tap(r() < 0.5 ? 'A' : 'L');
       else if (name === 'hold') { const b = r() < 0.5 ? 'A' : 'L'; w.hold(b, b === 'A' ? 1100 : 1600); }
       else if (name === 'advance') w.advance(int(40001));
+      else if (name === 'rx') { w.connect(true); w.rx(pick(['?', 'G0', 'G2', 'E00', 'E11', 'P', 'K1', 'K' + (w.ctx.done && w.ctx.done[0] ? w.ctx.done[0].i : 0), 'Z', ''])); }
       else if (name === 'leave') { w.setActive(false); active = false; }
       else if (name === 'return') { w.setActive(true); active = true; }
       else if (name === 'minute') w.minute();

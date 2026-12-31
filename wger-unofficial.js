@@ -1,9 +1,9 @@
-// wger (unofficial): a weightlifting face. Each databank line is one exercise: name, plan, then optional rest, weight and step.
+// wger (unofficial): a simple workout face. Each databank line is one exercise: name, plan, then optional rest and weight.
 // Unofficial: no connection to the wger project. Upload wger-unofficial.min.js, the built copy of this file.
-const subscribe = E_BUTTONS + E_A_LONG + E_L_LONG + E_CLOCK_SECOND;
-var settings = { kg: 0, bar: 45, rest: 90, quiet: 0 };
-var PICK = 0, READY = 1, REST = 2, WORK = 3, REVIEW = 4, FREE = 5, mode = PICK;
-var plan = [], days = [''], day = 0, ex = [], cur = 0, cfg = settings;
+const subscribe = E_BUTTONS + E_A_LONG + E_L_LONG + E_CLOCK_SECOND + E_BLE_RX;
+var settings = { rest: 90, quiet: 0 };
+var PICK = 0, READY = 1, REST = 2, WORK = 3, DONE = 4, FREE = 5, mode = PICK;
+var plan = [], ex = [], cur = 0, cfg = settings, hash = 0;
 // longFired is a bitmask by button id; a flash holds its screen (main, day, weight, colon) for flashTicks more seconds.
 var longFired = 0, flashTicks = 0, flashed = [];
 // Free lifting (no plan): count is the sets, freeRest the chosen rest in seconds (0 means cfg.rest).
@@ -11,12 +11,12 @@ var count = 0, freeRest = 0;
 // The set in hand: reps on READY, the rest's end in whole seconds, the exercise logged last, and when (ms).
 // clock0 is when A started the group, in whole seconds; clock lines rest from it.
 var reps = 0, endAt = 0, lastEx = 0, loggedAt = 0, cueLast = 9, clock0 = 0;
-// rolling is 1 once A has started a timed set; last is the workout just finished, for a later screen.
-// menu is -1 when closed, else the item on top of mode: 0 up, 1 down, 2 next, 3 finish.
-// page is the review screen shown; it counts from 0 and leaves past the last.
-var rolling = 0, last = null, menu = -1, page = 0;
-// plate is the open plates page (-1 closed); plateOff is 1 when the plates can't make the weight.
-var plate = -1, plateOff = 0;
+// rolling is 1 once A has started a timed set; startedAt is the workout's first A, in seconds.
+var rolling = 0, startedAt = 0;
+// Overlays on top of mode: pausedAt (seconds, 0 when running), ask 1 while confirming the end, fix 1 while editing the last set.
+var pausedAt = 0, ask = 0, fix = 0, blink = 0;
+// Finished workouts the phone hasn't collected, oldest first: i start, e end, h the plan's hash, x the exercises.
+var done = [];
 
 // Whole number from digits only; '', signs, spaces and dots give -1.
 function whole(t) {
@@ -91,8 +91,8 @@ function copy(o) {
 }
 // One databank line as a plain object, or null when it breaks a rule. Limits are checked here so no text can throw later.
 function parseLine(text) {
-  var o = { n: '', d: '', s: 0, r: [], m: 0, t: 0, w: 0, g: -1, c: 0, p: 0 }, tk = tokens(text), i = 0, k, c, q, v, nm;
-  if (tk[0] && tk[0].length == 1 && tk[0] >= 'A' && tk[0] <= 'G' && !isPlan(tk[1])) o.d = tk[i++];
+  var o = { n: '', s: 0, r: [], m: 0, t: 0, w: 0, g: -1, c: 0 }, tk = tokens(text), i = 0, k, c, q, v, nm;
+  if (tk[0] && tk[0].length == 1 && tk[0] >= 'A' && tk[0] <= 'G' && !isPlan(tk[1])) i++;
   if (tk[i] == '&') { o.s = 1; i++; }
   nm = tk[i] || '';
   if (nm.charAt(0) == '&') { o.s = 1; nm = nm.slice(1); }
@@ -105,67 +105,59 @@ function parseLine(text) {
   for (k++; k < tk.length; k++) {
     q = tk[k];
     if (q.charAt(0) == '@') { v = dur(q.slice(1)); if (v >= 0) { o.g = v; o.c = 1; } }
-    else if (q.charAt(0) == '+') { v = num(q.slice(1)); if (v >= 0 && v <= 99) o.p = v; }
     else if ((v = dur(q)) >= 0) o.g = v;
     else if ((v = num(q)) >= 0 && v <= 999.5) o.w = v;
   }
   return o;
 }
-// Settings with one '=' line applied to a fresh copy. Unit sets its bar; bare numbers are bar, then rest.
+// Settings with one '=' line applied to a fresh copy: Q for the light, and the default rest (the second bare number).
 function setup(text) {
-  var c = copy(settings), tk = tokens(text), k, t, v, n = 0;
-  tk[0] = tk[0].slice(1);
+  var c = copy(settings), tk = tokens(text.slice(1)), k, t, v, n = 0;
   for (k = 0; k < tk.length; k++) {
     t = tk[k];
-    if (t == 'KG' || t == 'LB') { c.kg = +(t == 'KG'); c.bar = c.kg ? 20 : 45; }
-    else if (t == 'Q') c.quiet = 1;
+    if (t == 'Q') c.quiet = 1;
     else if ((v = dur(t)) >= 0) c.rest = v;
-    else if ((v = num(t)) >= 0 && n++ < 2) {
-      if (n == 1 ? v <= 999.5 : (whole(t) >= 0 && v <= 3599)) c[n == 1 ? 'bar' : 'rest'] = v;
-    }
+    else if ((v = num(t)) >= 0 && n++ == 1 && whole(t) >= 0 && v <= 3599) c.rest = v;
   }
   return c;
 }
-// Rebuilds plan, days and cfg from the 10 databank entries; the last settings line wins.
+// True when line l only continues exercise p, which the phone split to fit 20 characters.
+function continues(p, l) {
+  return p && p.n == l.n && !(p.s || l.s || p.t || l.t || p.m) && p.w == l.w && p.g == l.g && p.c == l.c && p.r.length + l.r.length < 40;
+}
+// Rebuilds plan, hash and cfg from the 10 databank entries; the hash lets the phone recognise the plan it sent.
 function readPlan() {
-  var i, t, l;
+  var i, k, t, l, p;
   plan = [];
-  days = [];
+  hash = 0;
   cfg = copy(settings);
   for (i = 0; i < 10; i++) {
     t = Ollee.databank(i) || '';
     if (t.charAt(0) == '=') cfg = setup(t);
-    else {
-      l = parseLine(t);
-      if (l) {
-        plan.push(l);
-        if (days.indexOf(l.d) < 0) days.push(l.d);
-      }
+    else if ((l = parseLine(t))) {
+      for (k = 0; k < t.length; k++) hash = (hash * 31 + t.charCodeAt(k)) % 65521;
+      p = plan[plan.length - 1];
+      if (continues(p, l)) { p.r = p.r.concat(l.r); p.m = l.m; }
+      else plan.push(l);
     }
   }
-  if (!days.length) days.push('');
 }
-// Opens one day's lines as copies with empty logs; an empty plan means free lifting.
-function openDay(i) {
+// Starts over with empty logs; an empty plan means free lifting.
+function open() {
   var k, e;
-  day = i % days.length;
   ex = [];
-  for (k = 0; k < plan.length; k++) {
-    if (plan[k].d == days[day]) { e = copy(plan[k]); e.l = []; ex.push(e); }
-  }
+  for (k = 0; k < plan.length; k++) { e = copy(plan[k]); e.l = []; ex.push(e); }
   if (!plan.length) ex.push({ t: 1, r: [], l: [] });
-  cur = 0;
-  lastEx = 0;
+  cur = lastEx = pausedAt = ask = fix = startedAt = 0;
   mode = plan.length ? PICK : FREE;
-  if (days.length > 1) flash('   dAY', days[day] ? ' ' + lc(days[day]) : '');
 }
-// Rereads only with nothing logged, so an edit can't orphan a set; a due phase then catches up quietly.
+// Rereads only before a workout starts, so an edit can't orphan a set; a due phase then catches up quietly.
 function enter() {
-  if ((mode == PICK || mode == FREE) && !loggedSets()) { readPlan(); openDay(day); }
+  if (mode == FREE || (mode == PICK && !startedAt)) { readPlan(); open(); }
   catchUp();
   draw();
 }
-// B D N R are lower case in names and day letters; the rest stay upper.
+// B D N R are lower case in names; the rest stay upper.
 function lc(c) { return 'BDNR'.indexOf(c) >= 0 ? c.toLowerCase() : c; }
 // Right-aligns v in n cells (n up to 6); the drawing calls take numbers too, so this is for line text.
 function pad(v, n) { return ('      ' + v).slice(-n); }
@@ -180,16 +172,6 @@ function lift(w, reps) { return pad(w ? Math.floor(w) : '', 3) + pad(reps, 3); }
 function mss(s) { return pad(Math.floor(s / 60), 2) + ('0' + s % 60).slice(-2) + '  '; }
 function now() { return new Date().getTime(); }
 function sec() { return Math.round(now() / 1000); }
-// Plates per side for w, heaviest first as [size, count]; plateOff is 1 when the rest is left over.
-function plates(w) {
-  var sizes = cfg.kg ? [25, 20, 15, 10, 5, 2.5, 1.25] : [45, 35, 25, 10, 5, 2.5], rem = Math.max(0, (w - cfg.bar) / 2), out = [], k, n;
-  for (k = 0; k < sizes.length; k++) {
-    n = Math.floor(rem / sizes[k]);
-    if (n) { out.push([sizes[k], n]); rem -= n * sizes[k]; }
-  }
-  plateOff = rem > 0;
-  return out;
-}
 
 // Sets every light each time, so nothing stays on from another screen; PM lights for a half weight w.
 function show(main, day, w, colon, lap) {
@@ -199,14 +181,14 @@ function show(main, day, w, colon, lap) {
   Ollee.drawLap(lap);
   Ollee.drawPM(w % 1 > 0);
 }
-// The screen for the current mode; a flash replaces it until its ticks run out.
+// The screen for the current mode; a flash or an overlay replaces it.
 function draw() {
-  var e = ex[cur], pg;
+  var e = ex[cur], f = ex[lastEx], n = f.l.length;
   if (flashTicks) show.apply(null, flashed);
-  else if (menu >= 0 && menu < 2) show(Math.floor(e.w), menu ? ' d' : ' U', e.w);
-  else if (menu >= 0) show(menu == 2 ? ' nEHt ' : ' End  ', '');
-  else if (plate >= 0 && (pg = plates(e.w)[plate])) show(pg[0] == 1.25 ? '1 25' : Math.floor(pg[0]), pg[1], pg[0] == 1.25 ? 0 : pg[0], false, plateOff);
-  else if (mode == REVIEW) show.apply(null, pageAt(page));
+  else if (ask) show(' End  ', '');
+  else if (fix) show(lift(f.l[n - 1][1], f.l[n - 1][0]), blink ? '' : n, f.l[n - 1][1]);
+  else if (pausedAt) show('PAUSE', plan.length ? e.l.length + 1 : count);
+  else if (mode == DONE) show(done.length ? ' donE ' : ' SAVEd', done.length || '');
   else if (mode == PICK) show(lcdName(e.n), cur + 1);
   else if (mode == READY) show(e.t ? mss(reps) : lift(e.w, reps), e.l.length + 1, e.t ? 0 : e.w, e.t == 1);
   else if (live()) show(mss(endAt - sec()), plan.length ? e.l.length + 1 : count, 0, true, mode == REST);
@@ -214,7 +196,7 @@ function draw() {
   syncSubs();
 }
 // A rest or work phase is running: the only mode with a clock to count.
-function live() { return mode == REST || mode == WORK; }
+function live() { return !pausedAt && (mode == REST || mode == WORK); }
 // Minute ticks are held only while a phase runs, so they can catch it up off screen.
 function syncSubs() {
   Ollee[live() ? 'subscribe' : 'unsubscribe'](E_CLOCK_MINUTE);
@@ -252,7 +234,7 @@ function groupOf(i) {
   while (b + 1 < ex.length && ex[b + 1].s) b++;
   return [a, b];
 }
-// Reps after one L press on set i: down one (below 0 wraps to plan + 10); a max-rep last set goes up (past plan + 10 wraps to 0).
+// Reps after one L press while fixing set i: down one (below 0 wraps to plan + 10); a max-rep last set goes up (past plan + 10 wraps to 0).
 function step(n, line, i) {
   var p = line.r[i];
   if (line.m && i == line.r.length - 1) return n < p + 10 ? n + 1 : 0;
@@ -266,14 +248,15 @@ function cue(left) {
   else if (left > 0) Ollee.beepShort();
   else Ollee.beep();
 }
-// Ticks a flash down, counts a rest, and redraws only when the screen changes.
+// Ticks a flash down, blinks the set being fixed, counts a rest, and redraws only when the screen changes.
 function clock_second() {
   var ended = flashTicks == 1;
   if (flashTicks) flashTicks--;
+  blink = fix && !blink;
   if (live()) {
     cue(endAt - sec());
     catchUp();
-  } else if (!ended) return;
+  } else if (!ended && !fix) return;
   draw();
 }
 // Off screen, a due phase ends here with one beep; on screen clock_second does it.
@@ -301,6 +284,7 @@ function startEx() {
   for (; best < 0 && n < 99; n++) best = owes(g[0], g[1], n);
   if (best >= 0) cur = best;
   clock0 = sec();
+  if (!startedAt) startedAt = clock0;
   ready(clock0);
 }
 // The screen once a rest is over at t: READY if cur has sets logged or is in the group just rested, else PICK.
@@ -312,7 +296,6 @@ function proceed(t) {
 }
 // Ends the current REST at endAt, or a WORK phase with its full planned seconds, logged from endAt so times don't drift.
 function phaseEnd() {
-  plate = -1;
   if (mode == REST) proceed(endAt);
   else if (mode == WORK) logSet(reps, endAt);
 }
@@ -323,6 +306,8 @@ function logSet(n, t) {
   lastEx = cur;
   loggedAt = now();
   afterSet(t);
+  // A max-rep set asks for its count straight away.
+  fix = +(e.m && e.l.length == e.r.length);
 }
 // After a logged set at t: a later exercise in the group owing a set goes at once; else the group rests by its last line.
 function afterSet(t) {
@@ -336,76 +321,54 @@ function afterSet(t) {
   if (g <= t) { proceed(t); return; }
   run(REST, g);
 }
-// Ends the workout: REVIEW when sets were logged, otherwise back to the start of the day.
+// Ends the workout and keeps it for the phone, the newest three at most; with nothing logged it just starts over.
 function finish() {
-  menu = plate = -1;
-  if (!loggedSets()) { openDay(day); return; }
-  last = { d: days[day], x: ex };
-  mode = REVIEW; page = 0;
-  flash(' donE ', '');
+  ask = pausedAt = 0;
+  if (!loggedSets()) { open(); return; }
+  done.push({ i: startedAt, e: sec(), h: hash, x: ex });
+  if (done.length > 3) done.shift();
+  mode = DONE;
 }
-// Review page p as [main, day, weight, colon], counted down through last.x; nothing past the last page.
-function pageAt(p) {
-  var k, j, e, s, ok;
-  for (k = 0; k < last.x.length; k++) {
-    e = last.x[k];
-    if (!e.l.length) continue;
-    if (!p--) return [lcdName(e.n), k + 1];
-    ok = e.p > 0 && e.l.length == e.r.length;
-    for (j = 0; j < e.l.length; j++) {
-      s = e.l[j];
-      if (!p--) return e.t ? [mss(s[0]), j + 1, 0, true] : [lift(s[1], s[0]), j + 1, s[1]];
-      if (s[0] < e.r[j]) ok = 0;
-    }
-    if (ok && !p--) return [' nE' + pad(Math.floor(e.w + e.p), 3), '', e.w + e.p];
-  }
-}
-// L in a rest fixes the set just logged and flashes it, with the PM light on a half weight.
-function fixSet() {
-  var e = ex[lastEx], n = e.l.length, s = e.l[n - 1];
-  s[0] = step(s[0], e, n - 1);
-  flash(lift(s[1], s[0]), n, s[1]);
+// Pauses, or carries on with every clock moved by the time away.
+function pause() {
+  var d = Math.max(0, sec() - pausedAt);
+  if (!pausedAt) { pausedAt = sec(); return; }
+  endAt += d;
+  clock0 += d;
+  pausedAt = 0;
 }
 // Acts on release. A hold's bit makes its release do nothing, and any other release ends a flash first.
 // A ignores presses for 2 s after a logged set, on every screen.
 // The gap is taken both ways: the watch's clock is local time and can step back.
 function button(b, e) {
+  var l = ex[lastEx], s;
   if (e != E_UP) return;
   if (longFired & (1 << b)) { longFired &= ~(1 << b); return; }
   if (b == B_A && Math.abs(now() - loggedAt) < 2000) return;
   flashTicks = 0;
-  if (menu >= 0) {
-    if (b == B_L) menu = (menu + 1) % 4;
-    else menuDo();
-  } else if (plate >= 0) {
-    plate++;
-    if (plate >= plates(ex[cur].w).length) plate = -1;
-  } else if (mode == REVIEW) {
-    // Past the last page L leaves too; the next day after the one reviewed, or the first if its letter is gone.
-    if (b == B_L) page++;
-    if (b == B_A || !pageAt(page)) { readPlan(); openDay(days.indexOf(last.d) + 1); }
-  } else if (b == B_L) {
+  if (ask) {
+    if (b == B_A) finish();
+    ask = 0;
+  } else if (fix) {
+    s = l.l[l.l.length - 1];
+    if (b == B_L) s[0] = step(s[0], l, l.l.length - 1);
+    else fix = 0;
+    blink = 0;
+  } else if (pausedAt) pause();
+  else if (b == B_L) {
     if (mode == FREE) pickRest();
     else if (mode == PICK) cur = nextEx(cur);
-    else if (mode == READY && !ex[cur].t) reps = step(reps, ex[cur], ex[cur].l.length);
-    else if (mode == REST && !ex[lastEx].t) fixSet();
-  } else if (mode == PICK) startEx();
+    else if (mode != DONE) pause();
+  } else if (mode == DONE) { readPlan(); open(); }
+  else if (mode == PICK) startEx();
   else if (mode == FREE) freeSet();
   else if (mode == READY) {
     if (ex[cur].t) { rolling = 1; ready(sec()); }
     else logSet(reps, sec());
   }
   else if (mode == WORK) logSet(reps - (endAt - sec()), sec());
-  else if (mode == REST) proceed(sec());
+  else proceed(sec());
   draw();
-}
-// Menu A: a weight step (kept within 0 to 999), next exercise, or finish.
-function menuDo() {
-  var e = ex[cur], st = cfg.kg ? 2.5 : 5;
-  if (menu == 0) e.w = Math.min(999, e.w + st);
-  else if (menu == 1) e.w = Math.max(0, e.w - st);
-  else if (menu == 2) { cur = nextEx(cur); mode = PICK; menu = -1; }
-  else finish();
 }
 // Free lifting: L picks the next longer rest than the current one (30 after the longest) and flashes it.
 function pickRest() {
@@ -419,32 +382,42 @@ function freeSet() {
   loggedAt = now();
   run(REST, sec() + (freeRest || cfg.rest));
 }
-// Holding A moves to the next workout day; the release then does nothing more.
+// Holding A edits the last set's reps: L changes them, A keeps them. Not for timed sets, or once the phone has the workout.
 function a_long() {
   if (!Ollee.active()) return;
   longFired |= 1 << B_A;
-  if (menu < 0) {
-    if (plate >= 0) plate = -1;
-    else if (mode == PICK && days.length > 1 && !loggedSets()) openDay(day + 1);
-    else if ((mode == READY || mode == REST) && ex[cur].w > 0) {
-      if (plates(ex[cur].w).length) plate = 0;
-      else flash('   bAr', '');
-    }
-  }
+  if (!ask && !ex[lastEx].t && ex[lastEx].l.length && (mode != DONE || done.length)) fix = 1;
   draw();
 }
-// Holding L opens the menu, or the review of last from PICK; its release does nothing.
+// Holding L asks whether to finish: A ends the workout, L carries on. Free lifting goes back to no sets.
 function l_long() {
   if (!Ollee.active()) return;
   longFired |= 1 << B_L;
-  plate = -1;
-  if (menu >= 0) menu = -1;
-  else if (mode == PICK && !loggedSets()) {
-    if (last) { mode = REVIEW; page = 0; }
-    else flash('no LOG', '');
-  } else if (!plan.length) count = 0;
-  else if (mode != REVIEW && mode != FREE) menu = 0;
+  if (!plan.length) { count = pausedAt = 0; mode = FREE; }
+  else if (startedAt && mode != DONE) { ask = 1; fix = 0; }
   draw();
 }
+// Sends one line to the phone, with its length so a cut one is noticed.
+function reply(s) { Ollee.send(s + '~' + s.length + '\n'); }
+// The phone asks one thing at a time. '?': how many workouts wait. 'G0': one's start, end, plan and exercise count.
+// 'E02': its exercise 2, planned sets then reps done. 'K' + start: saved, drop it. 'P': a new plan is in the databank.
+function ble_rx(d) {
+  var c = d.charAt(0), w = done[whole(d.charAt(1))], e, k;
+  if (c == '?') reply('wger2,' + done.length);
+  else if (c == 'G' && w) reply([w.i, w.e, w.h, w.x.length].join());
+  else if (c == 'E' && w && (e = w.x[whole(d.slice(2))])) reply(e.r.length + ':' + e.l.map(function (s) { return s[0]; }).join());
+  else if (c == 'K') {
+    for (k = done.length; k--;) if (done[k].i == d.slice(1)) done.splice(k, 1);
+    if (!done.length) fix = 0;
+    reply('ok');
+  } else if (c == 'P') {
+    k = mode == DONE || mode == FREE || !startedAt;
+    if (k) { readPlan(); open(); }
+    reply(k ? 'ok' : 'busy');
+  } else reply('no');
+  if (Ollee.active()) draw();
+}
+// Lets the phone collect a workout from any screen.
+function init() { Ollee.subscribe(E_BLE_RX); }
 // The platform cancels timers on leave, so a press open at exit never gets its release.
 function exit() { longFired = 0; flashTicks = 0; if (cfg.quiet) Ollee.led_off(); }

@@ -13,7 +13,7 @@ test('a rest that ends off screen beeps once, at the minute', () => {
 test('a timed run keeps its place off screen', () => {
   const w = load(['TABATA 8x20s 10s']); w.tap('A'); w.tap('A');
   w.setActive(false); w.advance(65000); w.setActive(true); assert.equal(w.main(), ' 015  '); assert.equal(w.day(), ' 3');
-  w.setActive(false); w.advance(165000); w.setActive(true); assert.equal(w.main(), ' donE '); assert.equal(w.ctx.last.x[0].l.length, 8);
+  w.setActive(false); w.advance(165000); w.setActive(true); assert.equal(w.main(), ' donE '); assert.equal(w.ctx.done[0].x[0].l.length, 8);
 });
 test('an edit mid-workout waits', () => {
   const w = load(['SQUAT 2x5 225 3:00']); w.tap('A'); w.tap('A'); w.databank[0] = 'ROW 3x8';

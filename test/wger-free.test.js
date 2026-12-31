@@ -12,8 +12,8 @@ test('free lifting counts sets and rests', () => {
 });
 test('every button is safe in a free-lifting rest', () => {
   const w = load([]); w.tap('A'); w.advance(3000);
-  w.tap('L'); w.hold('A', 1100); w.hold('L', 1600); assert.equal(w.ctx.mode, w.ctx.REST); assert.equal(w.day(), ' 0');
-  w.tap('A'); assert.equal(w.main(), ' FrEE ');
+  w.tap('L'); w.hold('A', 1100); w.hold('L', 1600); assert.equal(w.ctx.mode, w.ctx.FREE); assert.equal(w.day(), ' 0');
+  assert.equal(w.main(), ' FrEE ');
 });
 test('a line added later is picked up, and the count survives leaving', () => {
   const w = load([]); w.tap('A'); w.advance(90000); w.setActive(false); w.setActive(true); assert.equal(w.day(), ' 1');

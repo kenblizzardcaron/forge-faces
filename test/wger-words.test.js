@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { damage } = require('./lcd-helpers');
 
 test('the words the face shows keep every bar', () => {
-  for (const w of [' bEnCH', ' dIPS ', ' nEHt ', ' End  ', '   bAr', '   dAY', ' nE230', ' donE ', ' FrEE ', 'no LOG', '  1 25']) {
+  for (const w of [' bEnCH', ' dIPS ', ' End  ', ' donE ', ' SAVEd', ' PAUSE', ' FrEE ']) {
     assert.deepEqual(damage(w), [], w);
   }
 });

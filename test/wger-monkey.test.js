@@ -16,7 +16,7 @@ function check(w) {
 }
 
 test('60 seeded random sessions keep the invariants', () => {
-  let quiet = 0, review = 0;
+  let quiet = 0, paused = 0, fixed = 0, finished = 0;
   for (let seed = 1; seed <= 60; seed++) {
     // Even seeds start quiet, since random picks rarely leave the quiet setting on.
     const first = seed % 2 ? [] : ['=LB 45 90 Q'];
@@ -26,9 +26,12 @@ test('60 seeded random sessions keep the invariants', () => {
     w.ctx.Ollee.led_on = () => { quiet++; led(); };
     session(w, seed, 100, () => {
       check(w);
-      if (w.main().startsWith(' nE')) review++;
+      if (w.ctx.pausedAt) paused++;
+      if (w.ctx.fix) fixed++;
+      if (w.ctx.done.length) finished++;
+      assert.ok(w.ctx.done.length <= 3);
     });
   }
-  assert.ok(review > 0, 'the next-weight review page never came on');
+  assert.ok(paused && fixed && finished, `${paused} paused, ${fixed} fixing, ${finished} finished`);
   assert.ok(quiet > 0, 'the quiet light never came on');
 });
