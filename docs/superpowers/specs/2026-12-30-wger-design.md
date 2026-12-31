@@ -9,7 +9,7 @@ page and the store listing all say so. It doesn't use wger's logo.
 ## Intent
 
 Ken wants the best workout app on the Ollee, feature-rich and aimed at gym bros, without forcing anyone into ladders. On
-2026-12-30 he went all in on wger: its name, its programs and its history, instead of our own brand and our own program editor.
+2026-12-30 Ken went all in on wger: its name, its programs and its history, instead of our own brand and our own program editor.
 
 What the research on 2026-12-30 found:
 
@@ -246,7 +246,7 @@ impersonate someone else's work or brand", so a yes in writing is worth having. 
 - **Phase 0 checks on the watch:** a typed databank line reads back exactly, and still does after a reboot; Chrome on Android
   finds the watch and gets a reply from the probe face; how many workouts fit in memory. The probe goes in an unused Forge slot.
 - **If Bluetooth fails:** phases 1 and 2 stand as they are, and an Android app becomes a separate decision.
-- Ken posts to Discord himself; the text is drafted for him.
+- Ken does the posting to Discord, from drafted text.
 
 ## Size
 
