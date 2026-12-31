@@ -1,4 +1,6 @@
-# wger (unofficial)
+# wger for Ollee
+
+**Unofficial. Not made by wger or Ollee.**
 
 [Source](wger-unofficial.js) · upload [wger-unofficial.min.js](wger-unofficial.min.js) to the watch · [Open in emulator](https://kenblizzardcaron.github.io/forge-faces/?face=wger-unofficial) · [All faces](README.md)
 
@@ -6,7 +8,7 @@
 
 Your [wger](https://wger.de) workout on your wrist. Start it, pause it, finish it. One tap on your phone then logs it to wger and loads the next one.
 
-**Unofficial.** No connection to the wger project, which didn't make or endorse this. wger was chosen because it's an open platform that anyone can build on.
+This has no connection to the wger project, which didn't make or endorse it. wger was chosen because it's an open platform that anyone can build on.
 
 ## What you need
 

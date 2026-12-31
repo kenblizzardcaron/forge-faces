@@ -1,4 +1,4 @@
-// wger (unofficial): a simple workout face. Each databank line is one exercise: name, plan, then optional rest and weight.
+// wger for Ollee (unofficial): a simple workout face. Each databank line is one exercise: name, plan, then optional rest and weight.
 // Unofficial: no connection to the wger project. Upload wger-unofficial.min.js, the built copy of this file.
 const subscribe = E_BUTTONS + E_A_LONG + E_L_LONG + E_CLOCK_SECOND + E_BLE_RX;
 var settings = { rest: 90, quiet: 0 };
