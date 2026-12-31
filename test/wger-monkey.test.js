@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load, session, VALID } = require('./swolee-helpers');
+const { load, session, VALID } = require('./wger-helpers');
 
 // The invariants after every action; a broken one throws with its seed and step from session().
 function check(w) {

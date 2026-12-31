@@ -1,4 +1,4 @@
-# Swolee Phase 0: Tools and Watch Check Implementation Plan
+# wger for Ollee Phase 0: Tools and Watch Check Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,13 +8,13 @@
 
 **Tech Stack:** Node built-ins and `node --test`, terser via `face-build.js`, plain HTML with Web Bluetooth, adb.
 
-**Spec:** `docs/superpowers/specs/2026-12-30-swolee-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-30-wger-design.md`
 
 **Delegation:** Tasks 1–4 are haiku subagent units, gated by `node --test` (Task 1 also by `tools/build-site.sh`). Task 5 is controller (Opus) work with Ken.
 
 ## Global Constraints
 
-- Work on branch `swolee`. No pushes 9 AM–5 PM MT, Mon–Fri. No PRs.
+- Work on branch `wger`. No pushes 9 AM–5 PM MT, Mon–Fri. No PRs.
 - Existing faces must not change behaviour: all 203 current tests keep passing.
 - The harness uses Node built-ins only. Comments say why, at most 3 lines.
 - Forge service `c6fb0001-a37d-40ac-89be-887d25e1f5b3`, RX `c6fb0002-…` (phone writes, ≤ 20 bytes), TX `c6fb0003-…` (watch notifies).
@@ -132,6 +132,6 @@ One named step at a time. Drive the phone over adb where possible, after asking.
 - [ ] **Step 4: Memory and speed.** Page 2 reaches 10 without the face stopping. Record page 3's number.
 - [ ] **Step 5: Bluetooth.** Serve `tools/probe` on the Pi, `adb -s <Pixel> reverse tcp:8123 tcp:8123`, disconnect the Ollee app and Gadgetbridge from the watch, and open `http://localhost:8123` (localhost counts as secure). Try **Vanadium** first, the only browser installed. If it has no Web Bluetooth, ask Ken which Chromium browser he's willing to install.
 - [ ] **Step 6:** Write the answers into the spec's "Not yet known" paragraph, with the watch's firmware and app versions. Remove the probe from the watch and the phone.
-- [ ] **Step 7:** Commit `docs: swolee watch check results`.
+- [ ] **Step 7:** Commit `docs: wger watch check results`.
 
 **What the answers decide:** Phase 1 starts once Steps 1–3 pass. Memory under 3 workouts, or parsing over 500 ms, goes back to the spec. A Bluetooth failure doesn't stop phases 1 or 2.

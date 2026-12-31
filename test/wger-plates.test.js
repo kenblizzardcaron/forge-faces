@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./swolee-helpers');
+const { load } = require('./wger-helpers');
 
 const at = (...lines) => { const w = load(lines); w.tap('A'); w.hold('A', 1100); return w; };
 test('225 is two 45s a side, and nothing is logged', () => {

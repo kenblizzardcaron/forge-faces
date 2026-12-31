@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./swolee-helpers');
+const { load } = require('./wger-helpers');
 
 const P = ['SQUAT 3x5 225 3:00', 'BENCH 1x5 185'];
 const open = () => { const w = load(P); w.tap('A'); w.hold('L', 1600); return w; };

@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./swolee-helpers');
+const { load } = require('./wger-helpers');
 
 const run = (line, miss) => { const w = load([line]); w.tap('A'); w.tap('A'); w.advance(9000); if (miss) w.tap('L'); w.tap('A'); w.advance(2000); return w; };
 const pages = (w) => { const out = []; while (w.ctx.mode === w.ctx.REVIEW) { out.push(w.main() + '|' + w.day()); w.tap('L'); } return out; };

@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./swolee-helpers');
+const { load } = require('./wger-helpers');
 
 const TWO = ['A SQUAT 5x5 225', 'A DIPS 3x8', 'B ROW 3x8'];
 test('pick shows name and place; L steps and wraps', () => {

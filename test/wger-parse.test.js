@@ -2,9 +2,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { load } = require('./swolee-helpers');
+const { load } = require('./wger-helpers');
 
-const cases = JSON.parse(fs.readFileSync(path.join(__dirname, 'swolee-lines.json'), 'utf8'));
+const cases = JSON.parse(fs.readFileSync(path.join(__dirname, 'wger-lines.json'), 'utf8'));
 
 test('parseLine matches every shared case', () => {
   const w = load([]);

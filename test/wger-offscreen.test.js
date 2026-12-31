@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./swolee-helpers');
+const { load } = require('./wger-helpers');
 
 const MIN = 1 << 8;
 test('a rest that ends off screen beeps once, at the minute', () => {

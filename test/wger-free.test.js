@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./swolee-helpers');
+const { load } = require('./wger-helpers');
 
 test('free lifting counts sets and rests', () => {
   const w = load([]); assert.equal(w.main(), ' FrEE '); assert.equal(w.day(), ' 0');

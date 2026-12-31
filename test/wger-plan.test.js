@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./swolee-helpers');
+const { load } = require('./wger-helpers');
 
 test('reads days in order', () => {
   const w = load(['A SQUAT 5x5 225', 'B ROW 3x8', 'A BENCH 5x5 185']);

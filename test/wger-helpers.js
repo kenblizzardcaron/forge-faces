@@ -1,12 +1,12 @@
 const { loadFace } = require('../tools/harness');
 
-// A fresh swolee face whose databank holds the given lines.
+// A fresh wger face whose databank holds the given lines.
 function load(lines) {
-  return loadFace('swolee.js', { databank: lines });
+  return loadFace('wger.js', { databank: lines });
 }
 
 // Shared lines that parse (want is set); the rest are junk for the databank.
-const VALID = require('./swolee-lines.json').filter((c) => c.want).map((c) => c.line);
+const VALID = require('./wger-lines.json').filter((c) => c.want).map((c) => c.line);
 // Extra picks so random sessions reach quiet, the kg and lb steps, and the next-weight review page.
 const PICKS = VALID.concat(['=KG 20 60', '=LB 45 90 Q', 'ROW 1x5 135 9s +5', 'PRESS 1x5 22.5 0s +2.5']);
 

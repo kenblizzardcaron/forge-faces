@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./swolee-helpers');
+const { load } = require('./wger-helpers');
 
 const tapA = (w) => { w.advance(2000); w.tap('A'); };
 test('superset alternates, resting after the last', () => {

@@ -1,0 +1,16 @@
+diff --git a/js/app.js b/js/app.js
+index 8da3976..992e982 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -373,7 +373,10 @@ function loadFaceScript(face) {
+       return loadDefaultExampleScript();
+     });
+ }
+-const faceParam = new URLSearchParams(location.search).get('face');
++// Faces that were renamed after their links were shared.
++const RENAMED_FACES = { swolee: 'wger' };
++const requestedFace = new URLSearchParams(location.search).get('face');
++const faceParam = Object.hasOwn(RENAMED_FACES, requestedFace) ? RENAMED_FACES[requestedFace] : requestedFace;
+ const defaultExampleReady = faceParam && /^[\w-]+$/.test(faceParam)
+   ? loadFaceScript(faceParam)
+   : loadDefaultExampleScript();

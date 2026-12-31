@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./swolee-helpers');
+const { load } = require('./wger-helpers');
 
 test('timed sets run by themselves', () => {
   const w = load(['TABATA 2x20s 10s']); w.tap('A');

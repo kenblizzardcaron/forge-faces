@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./swolee-helpers');
+const { load } = require('./wger-helpers');
 
 const PLAN = ['SQUAT 2x5 225 3:00', 'BENCH 1x5 97.5'];
 test('log, rest, next set', () => {

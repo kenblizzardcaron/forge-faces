@@ -1,5 +1,5 @@
-// swolee: a weightlifting face. Each databank line is one exercise: name, plan, then optional rest, weight and step.
-// Upload swolee.min.js, the built copy of this file.
+// wger for Ollee: a weightlifting face. Each databank line is one exercise: name, plan, then optional rest, weight and step.
+// Unofficial: no connection to the wger project. Upload wger.min.js, the built copy of this file.
 const subscribe = E_BUTTONS + E_A_LONG + E_L_LONG + E_CLOCK_SECOND;
 var settings = { kg: 0, bar: 45, rest: 90, quiet: 0 };
 var PICK = 0, READY = 1, REST = 2, WORK = 3, REVIEW = 4, FREE = 5, mode = PICK;
