@@ -1,6 +1,6 @@
-# wger for Ollee
+# wger (unofficial)
 
-[Source](wger.js) · upload [wger.min.js](wger.min.js) to the watch · [Open in emulator](https://kenblizzardcaron.github.io/forge-faces/?face=wger) · [All faces](README.md)
+[Source](wger-unofficial.js) · upload [wger-unofficial.min.js](wger-unofficial.min.js) to the watch · [Open in emulator](https://kenblizzardcaron.github.io/forge-faces/?face=wger-unofficial) · [All faces](README.md)
 
 A lifting log for your wrist. Type your workout into the watch's databank in the Ollee Watch app, one line per exercise, and the face walks you through it: the weight and reps for each set, the rest with a 3-2-1 countdown, supersets, max-rep sets, timed work, the plates to load, and a review of what you lifted at the end.
 
@@ -108,7 +108,7 @@ Forge has no storage yet, so a reboot or a new upload clears the workout in prog
 To change the defaults without using up a databank entry, bake them into a personal build with a `local.json` (see [All faces](README.md)):
 
 ```json
-{"wger": {"kg": 1, "bar": 20, "rest": 120, "quiet": 0}}
+{"wger-unofficial": {"kg": 1, "bar": 20, "rest": 120, "quiet": 0}}
 ```
 
 `kg` and `quiet` are 1 or 0, `bar` is the bar's weight and `rest` is in seconds. A settings line in the databank still wins, and a misspelled key fails the build.

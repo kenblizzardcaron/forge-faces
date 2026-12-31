@@ -18,21 +18,21 @@ function trace(code, seed, lines) {
   return out;
 }
 
-test('wger.min.js keeps its hooks: two taps, a 9 s set', () => {
-  const w = loadFace('wger.min.js', { databank: ['SQUAT 2x5 225 9s'] });
+test('wger-unofficial.min.js keeps its hooks: two taps, a 9 s set', () => {
+  const w = loadFace('wger-unofficial.min.js', { databank: ['SQUAT 2x5 225 9s'] });
   w.tap('A'); w.tap('A'); w.advance(9000);
   assert.equal(w.main(), '225  5');
   assert.equal(w.day(), ' 2');
   assert.equal(w.beeps.length, 4);
 });
 
-test('wger.min.js is at most 6900 bytes', () => {
-  assert.ok(fs.statSync(path.join(ROOT, 'wger.min.js')).size <= MAX_MIN_BYTES);
+test('wger-unofficial.min.js is at most 6900 bytes', () => {
+  assert.ok(fs.statSync(path.join(ROOT, 'wger-unofficial.min.js')).size <= MAX_MIN_BYTES);
 });
 
-test('wger.min.js matches wger.js on 20 random sessions', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'wger.js'), 'utf8');
-  const min = fs.readFileSync(path.join(ROOT, 'wger.min.js'), 'utf8');
+test('wger-unofficial.min.js matches wger-unofficial.js on 20 random sessions', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'wger-unofficial.js'), 'utf8');
+  const min = fs.readFileSync(path.join(ROOT, 'wger-unofficial.min.js'), 'utf8');
   for (let seed = 1; seed <= 20; seed++) {
     const lines = (seed % 2 ? [] : ['=LB 45 90 Q']).concat(VALID.slice(0, 2 + (seed % 4)));
     assert.deepEqual(trace(min, seed, lines), trace(src, seed, lines), `seed ${seed}`);

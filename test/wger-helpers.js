@@ -2,7 +2,7 @@ const { loadFace } = require('../tools/harness');
 
 // A fresh wger face whose databank holds the given lines.
 function load(lines) {
-  return loadFace('wger.js', { databank: lines });
+  return loadFace('wger-unofficial.js', { databank: lines });
 }
 
 // Shared lines that parse (want is set); the rest are junk for the databank.

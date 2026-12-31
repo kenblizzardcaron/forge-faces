@@ -1,4 +1,4 @@
-# wger for Ollee — design
+# wger (unofficial) — design
 
 A lifting face for the Ollee Watch that works with [wger](https://wger.de), the open-source workout manager: one published
 Forge face, plus a small web page that connects the two.
@@ -73,7 +73,7 @@ What the research on 2026-12-30 found:
 - A routine can last 120 days at most.
 - wger.de's CORS reply lets a page on another site read and write with an API key. No real account was used, so a real write is still to be tried.
 
-**Checked without a watch (2026-12-30):** `wger.min.js` replayed in Espruino 2v29 (Linux build) gave the same draws and beeps as the Node harness
+**Checked without a watch (2026-12-30):** `wger-unofficial.min.js` replayed in Espruino 2v29 (Linux build) gave the same draws and beeps as the Node harness
 over 400 random sessions. Memory there: about 1130 variable blocks with a ten-line databank and a workout logged, against about 645 for RepLadder.
 
 **Not yet known** (phase 0 finds out): whether the databank survives a reboot, whether Chrome can reach the Forge
@@ -199,7 +199,7 @@ Works while the face is on its pick, review or finished screen; there's no Bluet
 - An older face and a newer page (or the reverse) say so instead of guessing.
 - A workout from typed lines has no wger routine. The page asks which wger exercise each name is, remembers it, and logs it as a workout of its own.
 
-## The page: `/ollee/wger/` (kenblizzardcaron-11ty)
+## The page: `/ollee/wger-unofficial/` (kenblizzardcaron-11ty)
 
 Built on the shared `/ollee/` pieces (LCD, emulated watch, styles, service worker).
 
@@ -258,7 +258,7 @@ the line parser, logging, rest timer, max-rep sets, supersets, timed work, sets 
 
 - **Face:** `node --test` with the harness. Every PLAN form, junk databank lines ignored, day letters, wraps and fixes, supersets,
   timed runs, sets on the clock (logged early and late), rest on and off screen, beep counts, half weights, plate sums in both units, the `lcd-helpers` check on every fixed
-  string, reboot falling back to the databank, `wger.min.js` size, and that every hook name survives the build.
+  string, reboot falling back to the databank, `wger-unofficial.min.js` size, and that every hook name survives the build.
 - **Sync:** a fake phone in the harness: dropped, repeated and reordered frames, a bad checksum, a repeated workout, a version mismatch.
 - **Shared parser cases:** `test/wger-lines.json`, run against both the face and the page.
 - **The page:** unit tests for every row of the wger table and the ladder step, against recorded wger replies; one end-to-end run against the
@@ -268,7 +268,7 @@ the line parser, logging, rest timer, max-rep sets, supersets, timed work, sets 
 
 ## Calls made while writing (not Ken's words, easy to change)
 
-- The name "wger for Ollee", and leaving wger's logo out unless its maintainer says yes.
+- The word "unofficial" (Ken asked for the name itself to say it's unauthorized), and leaving wger's logo out unless its maintainer says yes.
 - An API key instead of a password.
 - Whole-ladder steps written by the page, off by default.
 - `@2:15` in an entry's comment as the way to say "on the clock".

@@ -8,7 +8,7 @@ index 8da3976..992e982 100644
  }
 -const faceParam = new URLSearchParams(location.search).get('face');
 +// Faces that were renamed after their links were shared.
-+const RENAMED_FACES = { swolee: 'wger' };
++const RENAMED_FACES = { swolee: 'wger-unofficial', wger: 'wger-unofficial' };
 +const requestedFace = new URLSearchParams(location.search).get('face');
 +const faceParam = Object.hasOwn(RENAMED_FACES, requestedFace) ? RENAMED_FACES[requestedFace] : requestedFace;
  const defaultExampleReady = faceParam && /^[\w-]+$/.test(faceParam)
