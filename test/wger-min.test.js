@@ -6,7 +6,7 @@ const { loadFace, loadSource } = require('../tools/harness');
 const { session, VALID } = require('./wger-helpers');
 
 const ROOT = path.join(__dirname, '..');
-const MAX_MIN_BYTES = 6900;
+const MAX_MIN_BYTES = 7100;
 
 // The screen, light and beeps after every action of one seeded session.
 function trace(code, seed, lines) {
@@ -26,7 +26,7 @@ test('wger-unofficial.min.js keeps its hooks: two taps, a 9 s set', () => {
   assert.equal(w.beeps.length, 4);
 });
 
-test('wger-unofficial.min.js is at most 6900 bytes', () => {
+test('wger-unofficial.min.js is at most 7100 bytes', () => {
   assert.ok(fs.statSync(path.join(ROOT, 'wger-unofficial.min.js')).size <= MAX_MIN_BYTES);
 });
 

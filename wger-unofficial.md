@@ -21,7 +21,7 @@ Your workout on your wrist. Work, tap, rest, repeat. Then one tap on your phone 
 ### First time only: put it on your watch
 
 1. Download [the watch face](https://wger.kenblizzardcaron.com/wger-unofficial.min.js) on your phone.
-2. In the Ollee Watch app: **Settings → Forge Apps → Load from file**. Pick it, type version 2.0, choose a slot, tap **Send to watch**.
+2. In the Ollee Watch app: **Settings → Forge Apps → Load from file**. Pick it, type version 2.1, choose a slot, tap **Send to watch**.
 3. Press **MODE** on the watch until you see `FA`, `FB` or `FC`. Not there? Turn that slot on under **Faces**.
 
 ### Every time: load your workout
@@ -31,6 +31,14 @@ Your workout on your wrist. Work, tap, rest, repeat. Then one tap on your phone 
 3. Tap **Sync watch** and pick your watch.
 
 <img src="docs/img/wger/phone-before.png" width="560" alt="On your phone, before. 1: sign in once with your wger API key. 2: today's workout shows. Tap Sync watch.">
+
+### Change your workout
+
+Tap **Edit this workout**. Swap an exercise, change the reps, or set a finish time. It saves to wger for you.
+
+<img src="docs/img/wger/phone-edit.png" width="560" alt="Editing on your phone. 1: set how many minutes the workout should take. 2: swap the exercise, change the reps and the seconds per rep.">
+
+**Finish in a set time:** say 10 minutes and 3 seconds per rep. The watch turns all the time left into rest. Finish a set early and you get more.
 
 ## During your workout
 

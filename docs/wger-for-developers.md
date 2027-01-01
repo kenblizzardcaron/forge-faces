@@ -11,9 +11,9 @@ The app writes the workout into the watch's databank, one exercise a line, up to
 | `8,7,6` or `17-13` | reps set by set |
 | `8x20s` | timed sets |
 
-Rest is `3:00` or `45s`, or `@2:15` to start a set every 2:15. `&` before a name makes a superset with the line above. An entry of `=Q` flashes the light instead of beeping.
+Rest is `3:00` or `45s`, or `@2:15` to start a set every 2:15. An entry of `=T10:00` finishes the workout in 10:00 instead: each rest is the time left, less the work still to do, shared by the rests left, and never under 15 seconds. Work is reps times the pace, `/4` for 4 seconds a rep (3 if not given). `&` before a name makes a superset with the line above. An entry of `=Q` flashes the light instead of beeping.
 
-Over the Forge Bluetooth service the face answers `?` (workouts waiting), `G0` (one's start, end, plan and size), `E00` (an exercise's sets), `K` and a start time (saved, forget it) and `P` (a new plan is in the databank). Each answer ends in `~` and its length.
+Over the Forge Bluetooth service the face answers `?` (version and workouts waiting), `G0` (one's start, end, plan and size), `E00` (an exercise's sets), `K` and a start time (saved, forget it) and `P` (a new plan is in the databank). Each answer ends in `~` and its length.
 
 A personal build can change the defaults with a `local.json` (see [All faces](../README.md)): `{"wger-unofficial": {"rest": 120, "quiet": 1}}`.
 

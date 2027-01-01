@@ -13,6 +13,8 @@ var count = 0, freeRest = 0;
 var reps = 0, endAt = 0, lastEx = 0, loggedAt = 0, cueLast = 9, clock0 = 0;
 // rolling is 1 once A has started a timed set; startedAt is the workout's first A, in seconds.
 var rolling = 0, startedAt = 0;
+// due is when a workout with a finish time should end, in seconds.
+var due = 0;
 // Overlays on top of mode: pausedAt (seconds, 0 when running), ask 1 while confirming the end, fix 1 while editing the last set.
 var pausedAt = 0, ask = 0, fix = 0, blink = 0;
 // Finished workouts the phone hasn't collected, oldest first: i start, e end, h the plan's hash, x the exercises.
@@ -91,7 +93,7 @@ function copy(o) {
 }
 // One databank line as a plain object, or null when it breaks a rule. Limits are checked here so no text can throw later.
 function parseLine(text) {
-  var o = { n: '', s: 0, r: [], m: 0, t: 0, w: 0, g: -1, c: 0 }, tk = tokens(text), i = 0, k, c, q, v, nm;
+  var o = { n: '', s: 0, r: [], m: 0, t: 0, w: 0, g: -1, c: 0, p: 3 }, tk = tokens(text), i = 0, k, c, q, v, nm;
   if (tk[0] && tk[0].length == 1 && tk[0] >= 'A' && tk[0] <= 'G' && !isPlan(tk[1])) i++;
   if (tk[i] == '&') { o.s = 1; i++; }
   nm = tk[i] || '';
@@ -105,17 +107,19 @@ function parseLine(text) {
   for (k++; k < tk.length; k++) {
     q = tk[k];
     if (q.charAt(0) == '@') { v = dur(q.slice(1)); if (v >= 0) { o.g = v; o.c = 1; } }
+    else if (q.charAt(0) == '/') { v = whole(q.slice(1)); if (v > 0 && v < 61) o.p = v; }
     else if ((v = dur(q)) >= 0) o.g = v;
     else if ((v = num(q)) >= 0 && v <= 999.5) o.w = v;
   }
   return o;
 }
-// Settings with one '=' line applied to a fresh copy: Q for the light, and the default rest (the second bare number).
+// Settings with one '=' line applied to a fresh copy: Q for the light, T10:00 to finish in, and the default rest (the second bare number).
 function setup(text) {
   var c = copy(settings), tk = tokens(text.slice(1)), k, t, v, n = 0;
   for (k = 0; k < tk.length; k++) {
     t = tk[k];
     if (t == 'Q') c.quiet = 1;
+    else if (t.charAt(0) == 'T') c.total = dur(t.slice(1));
     else if ((v = dur(t)) >= 0) c.rest = v;
     else if ((v = num(t)) >= 0 && n++ == 1 && whole(t) >= 0 && v <= 3599) c.rest = v;
   }
@@ -123,7 +127,7 @@ function setup(text) {
 }
 // True when line l only continues exercise p, which the phone split to fit 20 characters.
 function continues(p, l) {
-  return p && p.n == l.n && !(p.s || l.s || p.t || l.t || p.m) && p.w == l.w && p.g == l.g && p.c == l.c && p.r.length + l.r.length < 40;
+  return p && p.n == l.n && !(p.s || l.s || p.t || l.t || p.m) && p.w == l.w && p.g == l.g && p.c == l.c && p.p == l.p && p.r.length + l.r.length < 40;
 }
 // Rebuilds plan, hash and cfg from the 10 databank entries; the hash lets the phone recognise the plan it sent.
 function readPlan() {
@@ -284,7 +288,7 @@ function startEx() {
   for (; best < 0 && n < 99; n++) best = owes(g[0], g[1], n);
   if (best >= 0) cur = best;
   clock0 = sec();
-  if (!startedAt) startedAt = clock0;
+  if (!startedAt) { startedAt = clock0; due = clock0 + cfg.total; }
   ready(clock0);
 }
 // The screen once a rest is over at t: READY if cur has sets logged or is in the group just rested, else PICK.
@@ -309,6 +313,18 @@ function logSet(n, t) {
   // A max-rep set asks for its count straight away.
   fix = +(e.m && e.l.length == e.r.length);
 }
+// The rest that ends the workout on time: what's left after t, less the work still to do, shared by the rests left.
+// A group rests once a round, so its rests are the most sets any of its lines has left.
+function share(t) {
+  var left = due - t, n = 0, most = 0, k, j, e;
+  for (k = 0; k < ex.length; k++) {
+    e = ex[k];
+    if (!e.s) { n += most; most = 0; }
+    most = Math.max(most, e.r.length - e.l.length);
+    for (j = e.l.length; j < e.r.length; j++) left -= e.r[j] * (e.t ? 1 : e.p);
+  }
+  return Math.max(15, Math.floor(left / (n + most)));
+}
 // After a logged set at t: a later exercise in the group owing a set goes at once; else the group rests by its last line.
 function afterSet(t) {
   var gr = groupOf(lastEx), n = ex[lastEx].l.length, l = ex[gr[1]], g = l.g < 0 ? cfg.rest : l.g, j = owes(lastEx + 1, gr[1], n);
@@ -317,7 +333,7 @@ function afterSet(t) {
   if (j < 0) j = nextEx(lastEx);
   if (j < 0) { finish(); return; }
   cur = j;
-  g = l.c ? clock0 += g : t + g;
+  g = cfg.total > 0 ? t + share(t) : l.c ? clock0 += g : t + g;
   if (g <= t) { proceed(t); return; }
   run(REST, g);
 }
@@ -335,6 +351,7 @@ function pause() {
   if (!pausedAt) { pausedAt = sec(); return; }
   endAt += d;
   clock0 += d;
+  due += d;
   pausedAt = 0;
 }
 // Acts on release. A hold's bit makes its release do nothing, and any other release ends a flash first.
@@ -403,7 +420,7 @@ function reply(s) { Ollee.send(s + '~' + s.length + '\n'); }
 // 'E02': its exercise 2, planned sets then reps done. 'K' + start: saved, drop it. 'P': a new plan is in the databank.
 function ble_rx(d) {
   var c = d.charAt(0), w = done[whole(d.charAt(1))], e, k;
-  if (c == '?') reply('wger2,' + done.length);
+  if (c == '?') reply('wger3,' + done.length);
   else if (c == 'G' && w) reply([w.i, w.e, w.h, w.x.length].join());
   else if (c == 'E' && w && (e = w.x[whole(d.slice(2))])) reply(e.r.length + ':' + e.l.map(function (s) { return s[0]; }).join());
   else if (c == 'K') {
