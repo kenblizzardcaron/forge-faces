@@ -4,11 +4,11 @@
 const GYM = ['BENCH 5x5 225 3:00', 'SQUAT 5x5 275 3:00'];
 const LIFT = /^225  5$/, REST = /^ [23]\d\d  $/, PAUSED = /^ PAUSE$/, END = /^ End  $/, DONE = /^ donE $/, NAME = /^ bEnCH$/;
 module.exports = [
-  { id: 'start', title: 'Ready to go', sub: 'Your first lift is up.', lines: GYM, keys: [], screen: NAME,
-    L: ['Pick a different lift', /^ SQUAT$/], A: ['START', LIFT] },
-  { id: 'lift', title: 'Lift', sub: '225 lb. 5 reps. Set 2.', lines: GYM, keys: ['A', 3, 'A', 3, 'A'], screen: LIFT,
+  { id: 'start', title: 'Ready to go', sub: 'Your first exercise is up.', lines: GYM, keys: [], screen: NAME,
+    L: ['Pick a different exercise', /^ SQUAT$/], A: ['START', LIFT] },
+  { id: 'lift', title: 'Work', sub: '225 lb. 5 reps. Set 2.', lines: GYM, keys: ['A', 3, 'A', 3, 'A'], screen: LIFT,
     L: ['Pause', PAUSED], HL: ['Finish early', END], A: ['SET DONE', REST], HA: ['Fix last set', LIFT] },
-  { id: 'rest', title: 'Rest', sub: 'Counts down. Beeps when it\'s time to lift.', lines: GYM, keys: ['A', 3, 'A', 4], screen: REST,
+  { id: 'rest', title: 'Rest', sub: 'Counts down. Beeps when it\'s time to work.', lines: GYM, keys: ['A', 3, 'A', 4], screen: REST,
     L: ['Pause', PAUSED], HL: ['Finish early', END], A: ['Skip the rest', LIFT], HA: ['Fix last set', LIFT] },
   { id: 'pause', title: 'Paused', sub: 'The clock is stopped.', lines: GYM, keys: ['A', 3, 'A', 4, 'L'], screen: PAUSED,
     L: ['Keep going', REST], HL: ['Finish early', END], A: ['Keep going', REST], HA: ['Fix last set', LIFT] },
