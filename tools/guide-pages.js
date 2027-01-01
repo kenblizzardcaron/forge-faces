@@ -9,7 +9,8 @@ const card = (id) => { const c = CARDS.find((x) => x.id === id); return { img: i
 const PAGE = [
   { h: 'Before your workout', id: 'before' },
   { h3: 'You need' },
-  { ul: ['**An Ollee Watch with Forge** (Ollee Watch app 1.0.8 or newer)', '**A free [wger](https://wger.de) account** with a workout in it', '**Chrome or Edge** on Android or a computer', "**iPhone or iPad:** Safari and Chrome won't work there. The free [Bluefy](https://apps.apple.com/us/app/bluefy-web-ble-browser/id1492822055) browser might, but it's untested"] },
+  { ul: ['**An Ollee Watch with Forge** (Ollee Watch app 1.0.8 or newer)', '**A free [wger](https://wger.de) account** with a workout in it', '**An Android phone or a computer** with Chrome or Edge'] },
+  { p: "**Only have an iPhone or iPad?** It probably won't work yet. Safari and Chrome there can't connect to the watch. The free [Bluefy](https://apps.apple.com/us/app/bluefy-web-ble-browser/id1492822055) browser might, but it's untested." },
   { h3: 'First time only: put it on your watch' },
   { ol: [`Download [the watch face](${APP}/wger-unofficial.min.js) on your phone.`, 'In the Ollee Watch app: **Settings → Forge Apps → Load from file**. Pick it, type version 2.0, choose a slot, tap **Send to watch**.', 'Press **MODE** on the watch until you see `FA`, `FB` or `FC`. Not there? Turn that slot on under **Faces**.'] },
   { h3: 'Every time: load your workout' },
