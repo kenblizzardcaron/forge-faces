@@ -34,9 +34,9 @@ Your workout on your wrist. Work, tap, rest, repeat. Then one tap on your phone 
 
 ### Change your workout
 
-Tap **Edit this workout**. Swap an exercise, change the reps, or set a finish time. It saves to wger for you.
+Tap **Edit this workout**. Swap an exercise, add or drop sets (1 to 39), change the reps, or set a finish time. It saves to wger for you.
 
-<img src="docs/img/wger/phone-edit.png" width="560" alt="Editing on your phone. 1: set how many minutes the workout should take. 2: swap the exercise, change the reps and the seconds per rep.">
+<img src="docs/img/wger/phone-edit.png" width="560" alt="Editing on your phone. 1: set how many minutes the workout should take. 2: swap the exercise, change the sets, the reps and the seconds per rep.">
 
 **Finish in a set time:** say 10 minutes and 3 seconds per rep. The watch turns all the time left into rest. Finish a set early and you get more.
 
