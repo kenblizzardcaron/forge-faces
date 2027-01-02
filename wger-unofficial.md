@@ -21,7 +21,7 @@ Your workout on your wrist. Work, tap, rest, repeat. Then one tap on your phone 
 ### First time only: put it on your watch
 
 1. Download [the watch face](https://wger.kenblizzardcaron.com/wger-unofficial.min.js) on your phone.
-2. In the Ollee Watch app: **Settings → Forge Apps → Load from file**. Pick it, type version 2.2, choose a slot, tap **Send to watch**.
+2. In the Ollee Watch app: **Settings → Forge Apps → Load from file**. Pick it, type version 2.3, choose a slot, tap **Send to watch**.
 3. Press **MODE** on the watch until you see `FA`, `FB` or `FC`. Not there? Turn that slot on under **Faces**.
 
 ### Every time: load your workout
@@ -34,11 +34,22 @@ Your workout on your wrist. Work, tap, rest, repeat. Then one tap on your phone 
 
 ### Change your workout
 
-Tap **Edit this workout**. Swap an exercise, add or drop sets (1 to 39), change the reps, or set a finish time. It saves to wger for you.
+Tap **Edit this workout**. Add, swap, move or remove exercises. Change sets, reps, weight and rest. It saves to wger for you.
 
 <img src="docs/img/wger/phone-edit.png" width="560" alt="Editing on your phone. 1: set how many minutes the workout should take. 2: swap the exercise, change the sets, the reps and the seconds per rep.">
 
 **Finish in a set time:** say 10 minutes and 3 seconds per rep. The watch turns all the time left into rest. Finish a set early and you get more.
+
+**Warm-up sets:** tap **Set each one separately**, then give each set its own reps and weight.
+
+### Chase a goal
+
+<img src="docs/img/wger/phone-goal.png" width="560" alt="Goals on your phone. 1: a goal of reps in one set, with every stop on the way and about how long each takes. 2: a goal weight, and how much to add each time.">
+
+Tap **Set a goal** under an exercise. Make every set and the next workout gets a little harder. Miss some and it stays put.
+
+- **Reps in one set:** first it adds reps. Once you hit your number in all, it packs them into fewer sets until it's one
+- **Goal weight:** it adds 5 lb (or 2.5 kg) to your working sets. Warm-ups stay put
 
 ## During your workout
 
@@ -62,7 +73,9 @@ Tap **Edit this workout**. Swap an exercise, add or drop sets (1 to 39), change 
 
 <img src="docs/img/wger/pause.png" width="560" alt="Paused. The clock is stopped. Tap LIGHT: Keep going. Hold LIGHT: Finish early. Tap ALARM: Keep going. Hold ALARM: Fix last set.">
 
-<img src="docs/img/wger/fix.png" width="560" alt="Missed a rep?. Hold ALARM to get here. The set number blinks. Tap LIGHT: 1 rep less. Hold LIGHT: Finish early. Tap ALARM: Save it.">
+<img src="docs/img/wger/fix.png" width="560" alt="Missed a rep?. Hold ALARM to get here. The reps blink. Tap LIGHT: 1 rep less. Hold LIGHT: 1 rep more. Tap ALARM: Save, then weight.">
+
+<img src="docs/img/wger/weight.png" width="560" alt="Wrong weight?. Comes after the reps. The weight blinks. Tap LIGHT: 5 lb less. Hold LIGHT: 5 lb more. Tap ALARM: Save it. Hold ALARM: Back to the reps.">
 
 <img src="docs/img/wger/end.png" width="560" alt="Finish early?. Hold LIGHT to get here. Tap LIGHT: No, keep going. Tap ALARM: Yes, I'm done.">
 
@@ -82,7 +95,7 @@ Turn on **Hands-free** in the app and sync. Tap **ALARM** once to start, then fo
 
 ### Special sets
 
-<img src="docs/img/wger/amrap.png" width="560" alt="Max-rep set (AMRAP). After the set it asks how many you got. Tap LIGHT: 1 rep more. Hold LIGHT: Finish early. Tap ALARM: Save it.">
+<img src="docs/img/wger/amrap.png" width="560" alt="Max-rep set (AMRAP). After the set it asks how many you got. Tap LIGHT: 1 rep more. Hold LIGHT: 1 rep less. Tap ALARM: Save it.">
 
 <img src="docs/img/wger/timed.png" width="560" alt="Timed set. Planks and holds. Sets and rests run by themselves. Tap LIGHT: Pause. Hold LIGHT: Finish early. Tap ALARM: Stop the set now.">
 
@@ -110,7 +123,7 @@ Your next workout loads at the same time. If there isn't one, the watch says `SA
 | --- | --- |
 | Phone can't find the watch | Close the Ollee Watch app. Then hold ALARM on the watch's normal clock screen and try again |
 | Tapped ALARM twice by accident | You're fine. It ignores taps for 2 seconds after a set |
-| Reps are wrong | Hold ALARM and fix them before you sync |
+| Reps or weight are wrong | Hold ALARM and fix them before you sync |
 | Letters look weird | Normal. Watch digits can't draw every letter, so `SQUAT` looks like `S4UAt` |
 
 ---

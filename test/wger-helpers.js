@@ -8,7 +8,7 @@ function load(lines) {
 // Shared lines that parse (want is set); the rest are junk for the databank.
 const VALID = require('./wger-lines.json').filter((c) => c.want).map((c) => c.line);
 // Extra picks so random sessions reach the quiet light and short rests.
-const PICKS = VALID.concat(['=KG 20 60', '=LB 45 90 Q', 'ROW 1x5 135 9s +5', 'PRESS 1x5 22.5 0s +2.5', '=T10:00', '=KG T0:30', '=A T10:00', '=A', '=Q A T5:00', 'PUSH 5x20 /3', '&PULL 5-1 /4']);
+const PICKS = VALID.concat(['=KG 20 60', '=LB 45 90 Q', 'ROW 1x5 135 9s +5', 'PRESS 1x5 22.5 0s +2.5', '=T10:00', '=KG T0:30', '=A T10:00', '=A', '=Q A T5:00', 'PUSH 5x20 /3', '&PULL 5-1 /4', 'BENCH 1x10 45 1:00 1x', '>8 95 3x5 185 3:00', 'ROW 3x8 100;CURL 2x12']);
 
 // Small seeded generator (mulberry32), so a seed replays the same session.
 function rng(seed) {
@@ -46,7 +46,7 @@ function session(w, seed, steps, check) {
       if (name === 'tap') w.tap(r() < 0.5 ? 'A' : 'L');
       else if (name === 'hold') { const b = r() < 0.5 ? 'A' : 'L'; w.hold(b, b === 'A' ? 1100 : 1600); }
       else if (name === 'advance') w.advance(int(40001));
-      else if (name === 'rx') { w.connect(true); w.rx(pick(['?', 'G0', 'G2', 'E00', 'E11', 'P', 'K1', 'K' + (w.ctx.done && w.ctx.done[0] ? w.ctx.done[0].i : 0), 'Z', ''])); }
+      else if (name === 'rx') { w.connect(true); w.rx('G0'); const id = String(w.sent[w.sent.length - 1]).split(',')[0]; w.rx(pick(['?', 'G0', 'G2', 'E00', 'E11', 'W00', 'P', 'K1', 'K' + id, 'Z', ''])); }
       else if (name === 'leave') { w.setActive(false); active = false; }
       else if (name === 'return') { w.setActive(true); active = true; }
       else if (name === 'minute') w.minute();

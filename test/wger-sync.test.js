@@ -15,12 +15,12 @@ test("today's push-ups: three lines run as one exercise and come back whole", ()
   const w = load(PUSH); assert.equal(w.ctx.ex.length, 1); w.tap('A'); assert.equal(w.main(), '    23');
   const t0 = w.ctx.sec();
   for (let i = 0; i < 5; i++) { w.advance(30000); w.tap('A'); if (i < 4) w.advance(105000); }
-  assert.equal(w.main(), ' donE '); assert.equal(ask(w, '?'), 'wger4,1');
+  assert.equal(w.main(), ' donE '); assert.equal(ask(w, '?'), 'wger5,1');
   const [i, e, h, n] = ask(w, 'G0').split(',').map(Number);
   assert.equal(i, t0); assert.equal(e - i, 4 * 135 + 30); assert.equal(n, 1);
   assert.equal(h, [...PUSH.join('')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 65521, 0));
   assert.equal(ask(w, 'E00'), '5:23,21,20,19,17');
-  assert.equal(ask(w, 'K' + i), 'ok'); assert.equal(ask(w, '?'), 'wger4,0'); assert.equal(w.main(), ' SAVEd');
+  assert.equal(ask(w, 'K' + i), 'ok'); assert.equal(ask(w, '?'), 'wger5,0'); assert.equal(w.main(), ' SAVEd');
 });
 test('a skipped exercise and an early finish are plain in the reply', () => {
   const w = load(['SQUAT 3x5 225', 'BENCH 3x5 135']); w.tap('L'); w.tap('A'); w.tap('A'); w.advance(3000); w.hold('L', 1600); w.tap('A'); assert.equal(ask(w, 'E00'), '3:'); assert.equal(ask(w, 'E01'), '3:5');
@@ -28,7 +28,7 @@ test('a skipped exercise and an early finish are plain in the reply', () => {
 test('it answers off screen, keeps three, and drops only the one saved', () => {
   const w = load(['DIPS 1x8']); const starts = [];
   for (let k = 0; k < 4; k++) { w.tap('A'); starts.push(w.ctx.startedAt); w.tap('A'); w.advance(5000); w.tap('A'); w.advance(5000); }
-  w.setActive(false); assert.equal(ask(w, '?'), 'wger4,3'); ask(w, 'K' + starts[2]); ask(w, 'K' + starts[2]);
+  w.setActive(false); assert.equal(ask(w, '?'), 'wger5,3'); ask(w, 'K' + starts[2]); ask(w, 'K' + starts[2]);
   assert.deepEqual([0, 1].map((k) => +ask(w, 'G' + k).split(',')[0]), [starts[1], starts[3]]);
 });
 test('a new plan loads at once, but never over a workout in progress', () => {
