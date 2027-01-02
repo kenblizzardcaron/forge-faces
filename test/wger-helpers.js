@@ -1,14 +1,22 @@
 const { loadFace } = require('../tools/harness');
+const { bank } = require('../tools/wger-text');
 
-// A fresh wger face whose databank holds the given lines.
-function load(lines) {
-  return loadFace('wger-unofficial.js', { databank: lines });
+// Ten entries: the workout written by hand in lines, packed as the phone packs it, then the owner's own entries.
+function entries(lines, own = []) {
+  const all = bank(lines).concat(own);
+  return all.concat(Array(Math.max(0, 10 - all.length)).fill(''));
+}
+// A fresh wger face with that workout; put() swaps in another.
+function load(lines, own) {
+  const w = loadFace('wger-unofficial.js', { databank: entries(lines, own) });
+  w.put = (l) => entries(l).forEach((t, i) => { w.databank[i] = t; });
+  return w;
 }
 
 // Shared lines that parse (want is set); the rest are junk for the databank.
 const VALID = require('./wger-lines.json').filter((c) => c.want).map((c) => c.line);
 // Extra picks so random sessions reach the quiet light and short rests.
-const PICKS = VALID.concat(['=KG 20 60', '=LB 45 90 Q', 'ROW 1x5 135 9s +5', 'PRESS 1x5 22.5 0s +2.5', '=T10:00', '=KG T0:30', '=A T10:00', '=A', '=Q A T5:00', 'PUSH 5x20 /3', '&PULL 5-1 /4', 'BENCH 1x10 45 1:00 1x', '>8 95 3x5 185 3:00', 'ROW 3x8 100;CURL 2x12']);
+const PICKS = VALID.concat(['=KG 20 60', '=LB 45 90 Q', 'ROW 1x5 135 9s +5', 'PRESS 1x5 22.5 0s +2.5', '=T10:00', '=KG T0:30', '=A T10:00', '=A', '=Q A T5:00', 'PUSH 5x20 /3', '&PULL 5-1 /4', 'BENCH 1x10 45 1:00 1x8 95 3x5 185 3:00', 'LEGEXT 4x12-9 72.5 1:10', 'HOLD 1x95s 10:00']);
 
 // Small seeded generator (mulberry32), so a seed replays the same session.
 function rng(seed) {
@@ -22,9 +30,9 @@ function rng(seed) {
   };
 }
 
-const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 =+-:,.@&';
-const ON = [[0.45, 'tap'], [0.05, 'rx'], [0.1, 'hold'], [0.2, 'advance'], [0.05, 'leave'], [0.05, 'minute'], [0.05, 'change'], [0.02, 'empty'], [0.03, 'refill']];
-const OFF = [[0.3, 'advance'], [0.15, 'minute'], [0.25, 'change'], [0.05, 'empty'], [0.05, 'refill'], [0.2, 'return']];
+const CHARS = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
+const ON = [[0.45, 'tap'], [0.05, 'rx'], [0.1, 'hold'], [0.2, 'advance'], [0.05, 'leave'], [0.05, 'minute'], [0.03, 'change'], [0.02, 'empty'], [0.05, 'refill']];
+const OFF = [[0.3, 'advance'], [0.15, 'minute'], [0.1, 'change'], [0.05, 'empty'], [0.2, 'refill'], [0.2, 'return']];
 
 function pickAction(table, x) {
   let acc = 0;
@@ -50,11 +58,11 @@ function session(w, seed, steps, check) {
       else if (name === 'leave') { w.setActive(false); active = false; }
       else if (name === 'return') { w.setActive(true); active = true; }
       else if (name === 'minute') w.minute();
-      else if (name === 'change') w.databank[int(10)] = r() < 0.5 ? pick(PICKS) : randomText(r, int(21));
+      else if (name === 'change') w.databank[int(4)] = randomText(r, int(21));
       else if (name === 'empty') w.databank.fill('');
       else {
-        w.databank.fill('');
-        for (let i = 0, n = 2 + int(4); i < n; i++) w.databank[i] = pick(PICKS);
+        const lines = Array.from({ length: 2 + int(4) }, () => pick(PICKS));
+        entries(lines).forEach((t, i) => { w.databank[i] = t; });
       }
       check();
     } catch (e) {
@@ -69,4 +77,4 @@ function randomText(r, n) {
   return s;
 }
 
-module.exports = { load, session, VALID, PICKS };
+module.exports = { load, entries, session, VALID, PICKS };

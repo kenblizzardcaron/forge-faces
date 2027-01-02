@@ -2,6 +2,7 @@
 // NODE_PATH=../wger-ollee/node_modules node tools/guide-pictures.js <siteDir>
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const puppeteer = require('puppeteer-core');
+const { bank } = require('./wger-text');
 const CARDS = require('./guide-cards');
 const SITE = path.resolve(process.argv[2]), OUT = path.join(__dirname, '../docs/img/wger');
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
@@ -18,7 +19,7 @@ async function watchPicture(browser, url, card) {
   await p.setViewport({ width: 1100, height: 1000, deviceScaleFactor: 2 });
   await p.goto(`${url}/?face=wger-unofficial`, { waitUntil: 'load' });
   await wait(1);
-  await p.evaluate((lines) => { for (let i = 0; i < 10; i++) { const e = document.getElementById(`databank-${i}`); e.value = lines[i] || ''; for (const n of ['input', 'change']) e.dispatchEvent(new Event(n, { bubbles: true })); } }, card.lines);
+  await p.evaluate((lines) => { for (let i = 0; i < 10; i++) { const e = document.getElementById(`databank-${i}`); e.value = lines[i] || ''; for (const n of ['input', 'change']) e.dispatchEvent(new Event(n, { bubbles: true })); } }, bank(card.lines));
   await p.click('#run-btn');
   await wait(0.6);
   const say = async (t) => { await p.$eval('#ble-input', (e) => { e.value = ''; }); await p.type('#ble-input', t); await p.click('#ble-send-btn'); await wait(0.3); };

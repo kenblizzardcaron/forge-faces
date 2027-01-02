@@ -17,16 +17,13 @@ test('every button is safe in a free-lifting rest', () => {
 });
 test('a line added later is picked up, and the count survives leaving', () => {
   const w = load([]); w.tap('A'); w.advance(90000); w.setActive(false); w.setActive(true); assert.equal(w.day(), ' 1');
-  w.databank[0] = 'ROW 3x8'; w.setActive(false); w.setActive(true); assert.equal(w.main(), '   rOW');
+  w.put(['ROW 3x8']); w.setActive(false); w.setActive(true); assert.equal(w.main(), '   rOW');
 });
 test('rest length wraps', () => {
-  const w = load(['=LB 45 180']); w.tap('L'); assert.equal(w.main(), ' 500  '); w.tap('L'); assert.equal(w.main(), ' 030  ');
+  const w = load([]); for (const m of [' 200  ', ' 300  ', ' 500  ']) { w.tap('L'); assert.equal(w.main(), m); } w.tap('L'); assert.equal(w.main(), ' 030  ');
 });
 test('quiet flashes the light', () => {
   const w = load(['=LB 45 90 Q', 'SQUAT 2x5 225 9s']); w.tap('A'); w.tap('A');
   w.advance(6000); assert.equal(w.led, true); w.advance(200); assert.equal(w.led, false);
   w.advance(2800); w.setActive(false); assert.equal(w.led, false); assert.equal(w.beeps.length, 0);
-});
-test('a rest with a fraction of a second is ignored, so the default stays', () => {
-  const w = load(['=LB 45 90.5']); w.tap('A'); assert.equal(w.main(), ' 130  ');
 });

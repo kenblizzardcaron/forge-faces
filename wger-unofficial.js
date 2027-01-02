@@ -1,9 +1,11 @@
-// wger for Ollee (unofficial): a simple workout face. Each databank line is one exercise: name, plan, then optional rest and weight.
+// wger for Ollee (unofficial): a simple workout face. The phone page packs the workout into the databank.
 // Unofficial: no connection to the wger project. Upload wger-unofficial.min.js, the built copy of this file.
 const subscribe = E_BUTTONS + E_A_LONG + E_L_LONG + E_CLOCK_SECOND + E_BLE_RX;
 var settings = { rest: 90, quiet: 0 };
 var PICK = 0, READY = 1, REST = 2, WORK = 3, DONE = 4, FREE = 5, mode = PICK;
 var plan = [], ex = [], cur = 0, cfg = settings, hash = 0;
+// The databank's text while a plan is read, the place in it, and the bits taken from it but not used yet.
+var text = '', at = 0, acc = 0, spare = 0;
 // longFired is a bitmask by button id; a flash holds its screen (main, day, weight, colon) for flashTicks more seconds.
 var longFired = 0, flashTicks = 0, flashed = [];
 // Free lifting (no plan): count is the sets, freeRest the chosen rest in seconds (0 means cfg.rest).
@@ -20,147 +22,56 @@ var pausedAt = 0, ask = 0, fix = 0, blink = 0;
 // Finished workouts the phone hasn't collected, oldest first: i start, e end, h the plan's hash, x the exercises.
 var done = [];
 
-// Whole number from digits only; '', signs, spaces and dots give -1.
-function whole(t) {
-  if (!t) return -1;
-  var n = 0, i, c;
-  for (i = 0; i < t.length; i++) {
-    c = t.charCodeAt(i) - 48;
-    if (c < 0 || c > 9) return -1;
-    n = n * 10 + c;
-  }
-  return n;
-}
-// Seconds from m:ss (two-digit ss under 60) or from 10S, up to max or 3599; -1 for anything else.
-function dur(t, max) {
-  var i = t.indexOf(':'), m, s, v;
-  if (i < 0) v = t.slice(-1) == 'S' ? whole(t.slice(0, -1)) : -1;
-  else {
-    m = whole(t.slice(0, i));
-    s = t.length - i == 3 ? whole(t.slice(i + 1)) : -1;
-    v = m < 0 || s < 0 || s > 59 ? -1 : m * 60 + s;
-  }
-  return v > (max || 3599) ? -1 : v;
-}
-// Weight or step number: digit first, then only digits, '.', ',' (a decimal point) and LBKGS; else -1.
-function num(t) {
-  var k, ok = whole(t.charAt(0)) >= 0;
-  for (k = 0; ok && k < t.length; k++) ok = '0123456789.,LBKGS'.indexOf(t.charAt(k)) >= 0;
-  return ok ? parseFloat(t.split(',').join('.')) : -1;
-}
-// A plan token starts with a digit and holds an X, a comma or a dash.
-function isPlan(t) {
-  return t && whole(t.charAt(0)) >= 0 && (t.indexOf('X') >= 0 || t.indexOf(',') >= 0 || t.indexOf('-') >= 0);
-}
-// Fills o's sets from a plan token: m if the last set is max reps, t if timed. False past a limit.
-function parsePlan(o, p) {
-  var x, n, v, a, b, k, lim = 300;
-  if (p.indexOf(',') >= 0) {
-    o.r = p.split(',').map(whole);
-    if (o.r.length < 2 || o.r.length > 39) return false;
-  } else if (p.indexOf('X') >= 0) {
-    x = p.split('X');
-    n = whole(x[0]);
-    if (x.length != 2 || n < 1 || n > 39) return false;
-    v = x[1];
-    if (v.slice(-1) == 'S') { o.t = 1; lim = 3599; v = v.slice(0, -1); }
-    else if (v.slice(-1) == '+') { o.m = 1; v = v.slice(0, -1); }
-    v = whole(v);
-    o.r = [];
-    for (k = 0; k < n; k++) o.r.push(v);
-  } else {
-    x = p.split('-');
-    a = whole(x[0]);
-    b = whole(x[1]);
-    if (x.length != 2 || a < 0 || b < 0 || Math.abs(a - b) > 9) return false;
-    o.r = [];
-    for (k = 0; k <= Math.abs(a - b); k++) o.r.push(a < b ? a + k : a - k);
-  }
-  for (k = 0; k < o.r.length; k++) if (o.r[k] < 1 || o.r[k] > lim) return false;
-  return true;
-}
-// Upper-case words of a line, blanks dropped; shared by parseLine and setup.
-function tokens(text) {
-  var raw = String(text).toUpperCase().split(' '), tk = [], k;
-  for (k = 0; k < raw.length; k++) if (raw[k]) tk.push(raw[k]);
-  return tk;
-}
 // Shallow copy, so an ex entry or cfg never shares an object with plan or settings.
 function copy(o) {
   var c = {}, k;
   for (k in o) c[k] = o[k];
   return c;
 }
-// One exercise's text as a plain object, or null when it breaks a rule. Limits are checked here so no text can throw later.
-// r, w and g hold each set's reps, weight and rest. More sets can follow as 3X5; they keep the weight and rest until told otherwise.
-function parseLine(text) {
-  var o = { n: '', s: 0, r: [], m: 0, t: 0, w: [], g: [], c: 0, p: 3 }, tk = tokens(text), i = 0, k, c, q, v, nm, a = 0, w = 0, g = -1, x;
-  if (tk[0] && tk[0].length == 1 && tk[0] >= 'A' && tk[0] <= 'G' && !isPlan(tk[1])) i++;
-  if (tk[i] == '&') { o.s = 1; i++; }
-  nm = tk[i] || '';
-  if (nm.charAt(0) == '&') { o.s = 1; nm = nm.slice(1); }
-  o.n = nm;
-  c = nm.charAt(0);
-  if (c < 'A' || c > 'Z') return null;
-  k = i + 1;
-  while (k < tk.length && !isPlan(tk[k])) k++;
-  if (k == tk.length) return null;
-  for (; k < tk.length; k++) {
-    q = tk[k];
-    if (!o.r.length || (isPlan(q) && q.indexOf('X') > 0)) {
-      x = { m: 0, t: 0 };
-      a = o.r.length;
-      if (!parsePlan(x, q) || o.m || (a && x.t != o.t) || a + x.r.length > 39) return null;
-      o.r = o.r.concat(x.r); o.m = x.m; o.t = x.t;
-    }
-    else if (q.charAt(0) == '@') { v = dur(q.slice(1)); if (v >= 0) { g = v; o.c = 1; } }
-    else if (q.charAt(0) == '/') { v = whole(q.slice(1)); if (v > 0 && v < 61) o.p = v; }
-    else if ((v = dur(q)) >= 0) g = v;
-    else if ((v = num(q)) >= 0 && v <= 999.5) w = v;
-    for (i = a; i < o.r.length; i++) { o.w[i] = w; o.g[i] = g; }
-  }
-  return o;
+// Whole number from digits only; '' and anything else give -1.
+function whole(t) { return t && +t >= 0 ? +t : -1; }
+// The next n bits (17 at most) of the plan: every two characters of text hold 13.
+function bits(n) {
+  while (spare < n) { acc = acc * 8192 + pair(at); at += 2; spare += 13; }
+  spare -= n;
+  n = acc >> spare;
+  acc -= n << spare;
+  return n;
 }
-// Settings with one '=' line applied to a fresh copy: Q for the light, A for hands-free, T10:00 to finish in, and the default rest (the second bare number).
-function setup(text) {
-  var c = copy(settings), tk = tokens(text.slice(1)), k, t, v, n = 0;
-  for (k = 0; k < tk.length; k++) {
-    t = tk[k];
-    if (t == 'Q') c.quiet = 1;
-    else if (t == 'A') c.auto = 1;
-    else if (t.charAt(0) == 'T') c.total = dur(t.slice(1), 7200);
-    else if (t == 'KG') c.kg = 1;
-    else if ((v = dur(t)) >= 0) c.rest = v;
-    else if ((v = num(t)) >= 0 && n++ == 1 && whole(t) >= 0 && v <= 3599) c.rest = v;
-  }
-  return c;
-}
-// True when line l is more sets of exercise p, at whatever weight and rest.
-function continues(p, l) {
-  return p && p.n == l.n && !(p.s || l.s || p.m) && p.t == l.t && p.c == l.c && p.p == l.p && p.r.length + l.r.length < 40;
-}
-// Takes one exercise or settings text into the plan; the hash lets the phone recognise the plan it sent.
-function take(t) {
-  var k, l, p = plan[plan.length - 1];
-  if (t.charAt(0) == '=') cfg = setup(t);
-  else if ((l = parseLine(t))) {
-    for (k = 0; k < t.length; k++) hash = (hash * 31 + t.charCodeAt(k)) % 65521;
-    if (continues(p, l)) { p.r = p.r.concat(l.r); p.w = p.w.concat(l.w); p.g = p.g.concat(l.g); p.m = l.m; }
-    else plan.push(l);
-  }
-}
-// Rebuilds plan, hash and cfg from the 10 databank entries. An entry starting with > carries on the one before it,
-// and ; parts exercises, so the phone can pack a long workout.
+function pair(i) { return (text.charCodeAt(i) - 33) * 94 + text.charCodeAt(i + 1) - 33; }
+// Rebuilds plan, hash and cfg from the databank; tools/wger-code.js writes it and docs/wger-for-developers.md explains it.
+// The checksum keeps the owner's own notes from being read as a workout. A weight or rest holds until the next one.
 function readPlan() {
-  var i, t = '', u;
+  var i, e, k, r, up, w = 0, g = 90, p = 3;
   plan = [];
-  hash = 0;
   cfg = copy(settings);
-  for (i = 0; i < 11; i++) {
-    u = i < 10 && Ollee.databank(i) || '';
-    if (u.charAt(0) == '>') t += u.slice(1);
-    else { t.split(';').forEach(take); t = u; }
-  }
+  text = Ollee.databank(0) || '';
+  k = text.charCodeAt(0) - 33;
+  for (i = 1; i < k && i < 10; i++) text += Ollee.databank(i);
+  hash = acc = spare = 0;
+  for (i = 3; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) % 65521;
+  if (!(k > 0 && k < 11) || text.length < 5 || pair(1) != hash % 8836) return;
+  at = 3;
+  cfg.auto = bits(1);
+  cfg.quiet |= bits(1);
+  cfg.kg = bits(1);
+  cfg.total = bits(1) && bits(13);
+  do {
+    e = { n: '', s: 0, r: [], m: 0, t: 0, w: [], g: [], c: 0 };
+    while (e.n.length < 6 && (k = bits(5))) e.n += String.fromCharCode(64 + k);
+    if (bits(1)) { e.s = bits(1); e.t = bits(1); e.m = bits(1); e.c = bits(1); }
+    if (bits(1)) p = bits(6);
+    e.p = p;
+    do {
+      k = bits(1) ? bits(6) : bits(2);
+      up = k && bits(1) ? bits(1) * 2 - 1 : 0;
+      r = bits(1) ? bits(12) : bits(5);
+      if (bits(1)) w = bits(1) ? bits(17) / 100 : bits(8) * 2.5;
+      if (bits(1)) g = bits(1) ? bits(12) : bits(5) * 15;
+      for (; k >= 0; k--) { e.r.push(r); e.w.push(w); e.g.push(g); r += up; }
+    } while (bits(1));
+    plan.push(e);
+  } while (bits(1));
 }
 // Starts over with empty logs; an empty plan means free lifting.
 function open() {
@@ -374,7 +285,6 @@ function share(t) {
 function afterSet(t) {
   var gr = groupOf(lastEx), n = ex[lastEx].l.length, l = ex[gr[1]], g = l.g[Math.min(n, l.r.length) - 1], j = owes(lastEx + 1, gr[1], n);
   if (j >= 0) { cur = j; ready(t); return; }
-  if (g < 0) g = cfg.rest;
   j = owes(gr[0], gr[1], 99);
   if (j < 0) j = nextEx(lastEx);
   if (j < 0) { finish(); return; }
@@ -464,10 +374,10 @@ function l_long() {
 // Sends one line to the phone, with its length so a cut one is noticed.
 function reply(s) { Ollee.send(s + '~' + s.length + '\n'); }
 // The phone asks one thing at a time. '?': how many workouts wait. 'G0': one's start, end, plan and exercise count.
-// 'E02': its exercise 2, planned sets then reps done, and w if a weight was changed; 'W02': the weights. 'K' + start: saved, drop it. 'P': a new plan is in the databank.
+// 'E02': its exercise 2, planned sets then reps done, and w if a weight was changed; 'W02': the weights. 'K' + start: saved, drop it. 'P': a new plan is in the databank; 'no' if it can't be read.
 function ble_rx(d) {
   var c = d.charAt(0), w = done[whole(d.charAt(1))], e, k;
-  if (c == '?') reply('wger5,' + done.length);
+  if (c == '?') reply('wger6,' + done.length);
   else if (c == 'G' && w) reply([w.i, w.e, w.h, w.x.length].join());
   else if (c == 'E' && w && (e = w.x[whole(d.slice(2))])) reply(e.r.length + ':' + e.l.map(function (s) { return s[0]; }).join() + (e.d ? 'w' : ''));
   else if (c == 'W' && w && (e = w.x[whole(d.slice(2))])) reply(e.l.map(function (s) { return s[1]; }).join());
@@ -478,7 +388,7 @@ function ble_rx(d) {
   } else if (c == 'P') {
     k = mode == DONE || mode == FREE || !startedAt;
     if (k) { readPlan(); open(); }
-    reply(k ? 'ok' : 'busy');
+    reply(!k ? 'busy' : plan.length ? 'ok' : 'no');
   } else reply('no');
   if (Ollee.active()) draw();
 }

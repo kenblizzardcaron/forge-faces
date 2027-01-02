@@ -3,15 +3,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadFace, loadSource } = require('../tools/harness');
-const { session, VALID } = require('./wger-helpers');
+const { session, entries, VALID } = require('./wger-helpers');
 
 const ROOT = path.join(__dirname, '..');
-const MAX_MIN_BYTES = 8100;
+const MAX_MIN_BYTES = 6500;
 
 // The screen, light and beeps after every action of one seeded session.
 function trace(code, seed, lines) {
   const out = [];
-  const w = loadSource(code, { databank: lines.slice() });
+  const w = loadSource(code, { databank: entries(lines) });
   const snap = () => JSON.stringify([w.main(), w.day(), w.colon, w.lap, w.pm, w.led, w.beeps.map((b) => b.kind + b.t)]);
   out.push(snap());
   session(w, seed, 100, () => out.push(snap()));
@@ -19,14 +19,14 @@ function trace(code, seed, lines) {
 }
 
 test('wger-unofficial.min.js keeps its hooks: two taps, a 9 s set', () => {
-  const w = loadFace('wger-unofficial.min.js', { databank: ['SQUAT 2x5 225 9s'] });
+  const w = loadFace('wger-unofficial.min.js', { databank: entries(['SQUAT 2x5 225 9s']) });
   w.tap('A'); w.tap('A'); w.advance(9000);
   assert.equal(w.main(), '225  5');
   assert.equal(w.day(), ' 2');
   assert.equal(w.beeps.length, 4);
 });
 
-test('wger-unofficial.min.js is at most 8100 bytes', () => {
+test('wger-unofficial.min.js is at most 6500 bytes', () => {
   assert.ok(fs.statSync(path.join(ROOT, 'wger-unofficial.min.js')).size <= MAX_MIN_BYTES);
 });
 

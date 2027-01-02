@@ -16,7 +16,7 @@ test('reps stop at 0 and 99, and holding L goes back up without asking to finish
 });
 const weights = (w, i = 0) => [...w.ctx.ex[i].l].map((s) => s[1]);
 test('after the reps comes the weight, and the sets still to do follow it', () => {
-  const w = load(['BENCH 1x8 135 3x5 18', '>5 1x5 205']); w.tap('A'); w.tap('A'); w.advance(3000); w.tap('A'); w.tap('A'); w.hold('A', 1100); w.advance(3000); w.tap('A');
+  const w = load(['BENCH 1x8 135 3x5 185 1x5 205']); w.tap('A'); w.tap('A'); w.advance(3000); w.tap('A'); w.tap('A'); w.hold('A', 1100); w.advance(3000); w.tap('A');
   w.tap('L'); w.tap('L'); assert.equal(w.main(), '175  5'); w.hold('L', 1600); assert.equal(w.main(), '180  5'); w.advance(3000); w.tap('A');
   assert.equal(w.ctx.fix, 0); assert.deepEqual(weights(w), [135, 180]); assert.deepEqual([...w.ctx.ex[0].w], [135, 185, 180, 180, 205]);
 });
