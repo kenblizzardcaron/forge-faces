@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const { minify } = require('terser');
 const { MAX_BYTES, TERSER_OPTIONS, localize } = require('./face-build');
 
-const FACES = ['multitimer', 'repladder', 'fastzone', 'wger-unofficial'];
+const FACES = ['multitimer', 'repladder', 'fastzone', 'wger-unofficial', 'sun', 'moon'];
 
 const LOCAL = fs.existsSync('local.json') ? JSON.parse(fs.readFileSync('local.json', 'utf8')) : {};
 

@@ -21,7 +21,7 @@ Your workout on your wrist. Work, tap, rest, repeat. Then one tap on your phone 
 ### First time only: put it on your watch
 
 1. Download [the watch face](https://wger.kenblizzardcaron.com/wger-unofficial.min.js) on your phone.
-2. In the Ollee Watch app: **Settings → Forge Apps → Load from file**. Pick it, type version 2.4, choose a slot, tap **Send to watch**.
+2. In the Ollee Watch app: **Settings → Forge Apps → Load from file**. Pick it, type version 2.5, choose a slot, tap **Send to watch**.
 3. Press **MODE** on the watch until you see `FA`, `FB` or `FC`. Not there? Turn that slot on under **Faces**.
 
 ### Every time: load your workout

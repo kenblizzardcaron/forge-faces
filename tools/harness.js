@@ -25,8 +25,9 @@ function blankDisplay() {
 
 function createWatch(opts) {
   const w = {
-    clock: START_MS, active: false, timers: [], seq: 0, bgSubs: 0, beeps: [], tick: null,
+    clock: opts.now === undefined ? START_MS : opts.now, active: false, timers: [], seq: 0, bgSubs: 0, beeps: [], tick: null,
     connected: false, sent: [], databank: opts.databank || [],
+    place: { lat: 43.653, lon: -79.383, tz: -5, format: 12, ...opts.place },
   };
   w.disp = blankDisplay();
   w.hold = { A: null, L: null }; // system hold timers, outside the four face slots
@@ -109,6 +110,10 @@ function makeOllee(w) {
       if (i < 0 || i >= DATABANK_ENTRIES) return undefined;
       return String(w.databank[i] || '').slice(0, DATABANK_ENTRY_MAX_LEN);
     },
+    latitude: () => w.place.lat,
+    longitude: () => w.place.lon,
+    clockFormat: () => w.place.format,
+    get tz_offset() { return w.place.tz; },
     connected: () => w.connected,
     send: (data) => {
       const s = String(data);
@@ -192,6 +197,7 @@ function wrap(w) {
     get ctx() { return w.ctx; },
     databank: w.databank,
     sent: w.sent,
+    place: w.place,
     main: () => w.disp.main,
     day: () => w.disp.day,
     get colon() { return w.disp.colon; },
@@ -221,8 +227,8 @@ function wrap(w) {
       if ((w.active && (subsOf(w) & bit)) || (w.bgSubs & bit)) callHook(w, on ? 'ble_connect' : 'ble_disconnect');
     },
     reboot: () => reboot(w),
-    minute: () => { if (w.bgSubs & E.E_CLOCK_MINUTE) callHook(w, 'clock_minute'); },
-    hour: () => { if (w.bgSubs & E.E_CLOCK_HOUR) callHook(w, 'clock_hour'); },
+    minute: () => { if ((w.bgSubs | (w.active ? subsOf(w) : 0)) & E.E_CLOCK_MINUTE) callHook(w, 'clock_minute'); },
+    hour: () => { if ((w.bgSubs | (w.active ? subsOf(w) : 0)) & E.E_CLOCK_HOUR) callHook(w, 'clock_hour'); },
     subscribed: (bit) => (w.bgSubs & bit) !== 0,
   };
 }

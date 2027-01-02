@@ -16,8 +16,8 @@ test('every button is safe in a free-lifting rest', () => {
   assert.equal(w.main(), ' FrEE ');
 });
 test('a line added later is picked up, and the count survives leaving', () => {
-  const w = load([]); w.tap('A'); w.advance(90000); w.setActive(false); w.setActive(true); assert.equal(w.day(), ' 1');
-  w.put(['ROW 3x8']); w.setActive(false); w.setActive(true); assert.equal(w.main(), '   rOW');
+  const w = load([]); w.tap('A'); w.advance(90000); w.setActive(false); w.setActive(true); w.advance(3000); assert.equal(w.day(), ' 1');
+  w.put(['ROW 3x8']); w.setActive(false); w.setActive(true); w.advance(3000); assert.equal(w.main(), '   rOW');
 });
 test('rest length wraps', () => {
   const w = load([]); for (const m of [' 200  ', ' 300  ', ' 500  ']) { w.tap('L'); assert.equal(w.main(), m); } w.tap('L'); assert.equal(w.main(), ' 030  ');

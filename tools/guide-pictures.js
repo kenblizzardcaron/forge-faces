@@ -21,7 +21,7 @@ async function watchPicture(browser, url, card) {
   await wait(1);
   await p.evaluate((lines) => { for (let i = 0; i < 10; i++) { const e = document.getElementById(`databank-${i}`); e.value = lines[i] || ''; for (const n of ['input', 'change']) e.dispatchEvent(new Event(n, { bubbles: true })); } }, bank(card.lines));
   await p.click('#run-btn');
-  await wait(0.6);
+  await wait(3.2); // past the name screen
   const say = async (t) => { await p.$eval('#ble-input', (e) => { e.value = ''; }); await p.type('#ble-input', t); await p.click('#ble-send-btn'); await wait(0.3); };
   for (const k of card.keys) {
     if (typeof k === 'number') { await wait(k); continue; }

@@ -6,9 +6,10 @@ function entries(lines, own = []) {
   const all = bank(lines).concat(own);
   return all.concat(Array(Math.max(0, 10 - all.length)).fill(''));
 }
-// A fresh wger face with that workout; put() swaps in another.
+// A fresh wger face with that workout, its name screen over; put() swaps in another.
 function load(lines, own) {
   const w = loadFace('wger-unofficial.js', { databank: entries(lines, own) });
+  w.advance(3000);
   w.put = (l) => entries(l).forEach((t, i) => { w.databank[i] = t; });
   return w;
 }

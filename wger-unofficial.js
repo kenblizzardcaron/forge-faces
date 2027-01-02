@@ -86,6 +86,8 @@ function open() {
 function enter() {
   if (mode == FREE || (mode == PICK && !startedAt)) { readPlan(); open(); }
   catchUp();
+  // The name shows first, since the watch can only label a face FA, FB or FC; never over a workout.
+  if (mode == FREE || mode == DONE || (mode == PICK && !startedAt)) { flash(' WGEr ', ''); flashTicks = 3; }
   draw();
 }
 // B D N R are lower case in names; the rest stay upper.

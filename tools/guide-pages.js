@@ -12,7 +12,7 @@ const PAGE = [
   { ul: ['**An Ollee Watch with Forge** (Ollee Watch app 1.0.8 or newer)', '**A free [wger](https://wger.de) account** with a workout in it', '**An Android phone or a computer** with Chrome or Edge'] },
   { p: "**Only have an iPhone or iPad?** It probably won't work yet. Safari and Chrome there can't connect to the watch. The free [Bluefy](https://apps.apple.com/us/app/bluefy-web-ble-browser/id1492822055) browser might, but it's untested." },
   { h3: 'First time only: put it on your watch' },
-  { ol: [`Download [the watch face](${APP}/wger-unofficial.min.js) on your phone.`, 'In the Ollee Watch app: **Settings → Forge Apps → Load from file**. Pick it, type version 2.4, choose a slot, tap **Send to watch**.', 'Press **MODE** on the watch until you see `FA`, `FB` or `FC`. Not there? Turn that slot on under **Faces**.'] },
+  { ol: [`Download [the watch face](${APP}/wger-unofficial.min.js) on your phone.`, 'In the Ollee Watch app: **Settings → Forge Apps → Load from file**. Pick it, type version 2.5, choose a slot, tap **Send to watch**.', 'Press **MODE** on the watch until you see `FA`, `FB` or `FC`. Not there? Turn that slot on under **Faces**.'] },
   { h3: 'Every time: load your workout' },
   { ol: ['Close the Ollee Watch app.', `Open [wger.kenblizzardcaron.com](${APP}). The first time, sign in with your [wger API key](https://wger.de/en/user/api-key).`, 'Tap **Sync watch** and pick your watch.'] },
   { img: 'phone-before', alt: 'On your phone, before. 1: sign in once with your wger API key. 2: today\'s workout shows. Tap Sync watch.' },
