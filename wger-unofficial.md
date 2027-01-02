@@ -32,6 +32,8 @@ Your workout on your wrist. Work, tap, rest, repeat. Then one tap on your phone 
 
 <img src="docs/img/wger/phone-before.png" width="560" alt="On your phone, before. 1: sign in once with your wger API key. 2: today's workout shows. Tap Sync watch.">
 
+**Heads up: it uses your databank.** Your workout goes in the watch's 10 databank entries. Your own entries stay if there's room, but a long workout can push them out. **Settings** on your phone can put them back.
+
 ### Change your workout
 
 Tap **Edit this workout**. Add, swap, move or remove exercises. Change sets, reps, weight and rest. It saves to wger for you.

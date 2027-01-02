@@ -16,6 +16,7 @@ const PAGE = [
   { h3: 'Every time: load your workout' },
   { ol: ['Close the Ollee Watch app.', `Open [wger.kenblizzardcaron.com](${APP}). The first time, sign in with your [wger API key](https://wger.de/en/user/api-key).`, 'Tap **Sync watch** and pick your watch.'] },
   { img: 'phone-before', alt: 'On your phone, before. 1: sign in once with your wger API key. 2: today\'s workout shows. Tap Sync watch.' },
+  { p: '**Heads up: it uses your databank.** Your workout goes in the watch\'s 10 databank entries. Your own entries stay if there\'s room, but a long workout can push them out. **Settings** on your phone can put them back.' },
   { h3: 'Change your workout' },
   { p: 'Tap **Edit this workout**. Add, swap, move or remove exercises. Change sets, reps, weight and rest. It saves to wger for you.' },
   { img: 'phone-edit', alt: 'Editing on your phone. 1: set how many minutes the workout should take. 2: swap the exercise, change the sets, the reps and the seconds per rep.' },
