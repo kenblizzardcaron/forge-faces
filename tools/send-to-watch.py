@@ -103,6 +103,9 @@ def open_forge_apps():
                 tap(max(top, key=lambda n: n['x']))
         elif s.find(r'^Settings$') is None and s.nodes:
             sh('input keyevent 4')
+        elif not s.nodes:
+            # The Databank tab's blinking preview can't be read, so go to the first tab.
+            sh(f'input tap {WIDTH // 10} {HEIGHT * 91 // 100}')
     return until(step, 60, "couldn't reach Forge Apps (hold ALARM on the watch's clock screen to wake it)")
 
 
