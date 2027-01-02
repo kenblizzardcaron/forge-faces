@@ -14,6 +14,8 @@ Custom watch faces for the [Ollee Watch](https://www.olleewatch.com), written fo
 
 The hosted emulator links are the easiest way to share a face. To put one on the watch (Forge Beta 2), get its `.min.js` onto your phone and load it in the Ollee Watch app under **Settings > Forge Apps > Load from file**, then send it to Forge A, B or C; see Ollee's [Deploying to your watch](https://github.com/olleewatch/forge_emulator/blob/main/docs/guides/deploying-to-watch.md).
 
+**From a computer**, with an Android phone connected over adb: `tools/send-to-watch.py wger-unofficial.min.js -s A -v 2.3` does all of that in a minute or two and prints one line. It won't overwrite another face unless you add `--replace`, and `--dry-run` stops before sending.
+
 **Hosted:** open a face's **Open in emulator** link above, on a phone or a computer. The face starts by itself. After changing the databank there, press **M** twice to leave the face and come back.
 
 **Local copy of the [Forge emulator](https://github.com/olleewatch/forge_emulator):**
