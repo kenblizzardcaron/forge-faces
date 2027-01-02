@@ -8,7 +8,7 @@ function load(lines) {
 // Shared lines that parse (want is set); the rest are junk for the databank.
 const VALID = require('./wger-lines.json').filter((c) => c.want).map((c) => c.line);
 // Extra picks so random sessions reach the quiet light and short rests.
-const PICKS = VALID.concat(['=KG 20 60', '=LB 45 90 Q', 'ROW 1x5 135 9s +5', 'PRESS 1x5 22.5 0s +2.5', '=T10:00', '=KG T0:30', 'PUSH 5x20 /3', '&PULL 5-1 /4']);
+const PICKS = VALID.concat(['=KG 20 60', '=LB 45 90 Q', 'ROW 1x5 135 9s +5', 'PRESS 1x5 22.5 0s +2.5', '=T10:00', '=KG T0:30', '=A T10:00', '=A', '=Q A T5:00', 'PUSH 5x20 /3', '&PULL 5-1 /4']);
 
 // Small seeded generator (mulberry32), so a seed replays the same session.
 function rng(seed) {

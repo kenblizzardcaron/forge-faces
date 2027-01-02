@@ -113,12 +113,13 @@ function parseLine(text) {
   }
   return o;
 }
-// Settings with one '=' line applied to a fresh copy: Q for the light, T10:00 to finish in, and the default rest (the second bare number).
+// Settings with one '=' line applied to a fresh copy: Q for the light, A for hands-free, T10:00 to finish in, and the default rest (the second bare number).
 function setup(text) {
   var c = copy(settings), tk = tokens(text.slice(1)), k, t, v, n = 0;
   for (k = 0; k < tk.length; k++) {
     t = tk[k];
     if (t == 'Q') c.quiet = 1;
+    else if (t == 'A') c.auto = 1;
     else if (t.charAt(0) == 'T') c.total = dur(t.slice(1));
     else if ((v = dur(t)) >= 0) c.rest = v;
     else if ((v = num(t)) >= 0 && n++ == 1 && whole(t) >= 0 && v <= 3599) c.rest = v;
@@ -195,10 +196,18 @@ function draw() {
   else if (mode == DONE) show(done.length ? ' donE ' : ' SAVEd', done.length || '');
   else if (mode == PICK) show(lcdName(e.n), cur + 1);
   else if (mode == READY) show(e.t ? mss(reps) : lift(e.w, reps), e.l.length + 1, e.t ? 0 : e.w, e.t == 1);
+  else if (live() && hands() && !e.t) {
+    // Hands-free also shows the reps, and in a rest a weight takes turns with the clock.
+    n = endAt - sec();
+    if (mode == REST && e.w && n % 4 > 1) show(lift(e.w, e.r[e.l.length]), e.l.length + 1, e.w, false, true);
+    else show(mss(n).slice(0, 4) + pad(e.r[e.l.length], 2), e.l.length + 1, 0, true, mode == REST);
+  }
   else if (live()) show(mss(endAt - sec()), plan.length ? e.l.length + 1 : count, 0, true, mode == REST);
   else show(' FrEE ', count);
   syncSubs();
 }
+// Hands-free: sets run by themselves at their pace; only a workout can, not free lifting.
+function hands() { return cfg.auto && plan.length; }
 // A rest or work phase is running: the only mode with a clock to count.
 function live() { return !pausedAt && (mode == REST || mode == WORK); }
 // Minute ticks are held only while a phase runs, so they can catch it up off screen.
@@ -245,12 +254,20 @@ function step(n, line, i) {
   return n ? n - 1 : p + 10;
 }
 // Sounds 3, 2, 1 short and 0 long, once per value; a new rest clears the memory.
+// Hands-free reps end on the long one alone, so 3-2-1 always means a set is about to start.
 function cue(left) {
-  if (left > 3 || left == cueLast) return;
+  if (left > 3 || left == cueLast || (left > 0 && mode == WORK && !ex[cur].t)) return;
   cueLast = left;
+  ping(left > 0);
+}
+function ping(short) {
   if (cfg.quiet) { Ollee.led_on(); Ollee.setTimeout(function () { Ollee.led_off(); }, 200); }
-  else if (left > 0) Ollee.beepShort();
+  else if (short) Ollee.beepShort();
   else Ollee.beep();
+}
+// n more long beeps: hands-free says the workout is over.
+function chime(n) {
+  if (n) Ollee.setTimeout(function () { ping(); chime(n - 1); }, 400);
 }
 // Ticks a flash down, blinks the set being fixed, counts a rest, and redraws only when the screen changes.
 function clock_second() {
@@ -274,12 +291,12 @@ function run(m, end) {
   mode = m; endAt = end; cueLast = 9;
 }
 // READY shows the next set of cur with its planned reps; t is the second it became ready.
-// While rolling, a timed set starts at t by itself.
+// While rolling, a timed set starts at t by itself; hands-free, every set does.
 function ready(t) {
   var e = ex[cur];
   reps = e.r[e.l.length];
   mode = READY;
-  if (e.t && rolling) run(WORK, t + reps);
+  if (hands() || (e.t && rolling)) run(WORK, t + reps * (e.t ? 1 : e.p));
 }
 // A starts the group at its exercise with the fewest logged sets among those with sets left.
 function startEx() {
@@ -287,15 +304,17 @@ function startEx() {
   rolling = 0;
   for (; best < 0 && n < 99; n++) best = owes(g[0], g[1], n);
   if (best >= 0) cur = best;
-  clock0 = sec();
+  clock0 = sec() + (hands() ? 5 : 0);
   if (!startedAt) { startedAt = clock0; due = clock0 + cfg.total; }
-  ready(clock0);
+  // Hands-free gives 5 seconds to get in place.
+  if (hands()) run(REST, clock0);
+  else ready(clock0);
 }
 // The screen once a rest is over at t: READY if cur has sets logged or is in the group just rested, else PICK.
 function proceed(t) {
   var g = groupOf(lastEx);
   if (!plan.length) mode = FREE;
-  else if (ex[cur].l.length || (cur >= g[0] && cur <= g[1])) ready(t);
+  else if (hands() || ex[cur].l.length || (cur >= g[0] && cur <= g[1])) ready(t);
   else mode = PICK;
 }
 // Ends the current REST at endAt, or a WORK phase with its full planned seconds, logged from endAt so times don't drift.
@@ -341,6 +360,7 @@ function afterSet(t) {
 function finish() {
   ask = pausedAt = 0;
   if (!loggedSets()) { open(); return; }
+  if (hands() && Ollee.active() && mode == WORK && endAt <= sec()) chime(2);
   done.push({ i: startedAt, e: sec(), h: hash, x: ex });
   if (done.length > 3) done.shift();
   mode = DONE;
@@ -383,7 +403,8 @@ function button(b, e) {
     if (ex[cur].t) { rolling = 1; ready(sec()); }
     else logSet(reps, sec());
   }
-  else if (mode == WORK) logSet(reps - (endAt - sec()), sec());
+  // A rep set ended early still counts in full; holding A corrects it.
+  else if (mode == WORK) logSet(reps - (ex[cur].t ? endAt - sec() : 0), sec());
   else proceed(sec());
   draw();
 }
@@ -420,7 +441,7 @@ function reply(s) { Ollee.send(s + '~' + s.length + '\n'); }
 // 'E02': its exercise 2, planned sets then reps done. 'K' + start: saved, drop it. 'P': a new plan is in the databank.
 function ble_rx(d) {
   var c = d.charAt(0), w = done[whole(d.charAt(1))], e, k;
-  if (c == '?') reply('wger3,' + done.length);
+  if (c == '?') reply('wger4,' + done.length);
   else if (c == 'G' && w) reply([w.i, w.e, w.h, w.x.length].join());
   else if (c == 'E' && w && (e = w.x[whole(d.slice(2))])) reply(e.r.length + ':' + e.l.map(function (s) { return s[0]; }).join());
   else if (c == 'K') {

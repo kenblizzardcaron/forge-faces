@@ -24,6 +24,8 @@ module.exports = [
     L: ['1 rep more', /^135 11$/], HL: ['Finish early', END], A: ['Save it', /^ 1\d\d  $/] },
   { id: 'timed', title: 'Timed set', sub: 'Planks and holds. Sets and rests run by themselves.', lines: ['PLANK 3x30s 15s'], keys: ['A', 1, 'A', 7], screen: /^ 02\d  $/,
     L: ['Pause', PAUSED], HL: ['Finish early', END], A: ['Stop the set now', /^ 01\d  $/] },
+  { id: 'auto', title: 'Hands-free', sub: 'Work time left, and your reps on the right.', lines: ['=A', 'PUSH 3x10 1:00'], keys: ['A', 8], screen: /^ 02\d10$/,
+    L: ['Pause', PAUSED], HL: ['Finish early', END], A: ['Done early, rest now', /^ (100|059)10$/] },
   { id: 'free', title: 'No workout loaded', sub: 'It still counts sets and times your rest.', lines: [], keys: [], screen: /^ FrEE $/,
     L: ['Change rest time', /^ 200  $/], HL: ['Sets back to 0', /^ FrEE $/], A: ['Set done, rest', /^ 130  $/] },
 ];

@@ -21,7 +21,7 @@ Your workout on your wrist. Work, tap, rest, repeat. Then one tap on your phone 
 ### First time only: put it on your watch
 
 1. Download [the watch face](https://wger.kenblizzardcaron.com/wger-unofficial.min.js) on your phone.
-2. In the Ollee Watch app: **Settings → Forge Apps → Load from file**. Pick it, type version 2.1, choose a slot, tap **Send to watch**.
+2. In the Ollee Watch app: **Settings → Forge Apps → Load from file**. Pick it, type version 2.2, choose a slot, tap **Send to watch**.
 3. Press **MODE** on the watch until you see `FA`, `FB` or `FC`. Not there? Turn that slot on under **Faces**.
 
 ### Every time: load your workout
@@ -65,6 +65,20 @@ Tap **Edit this workout**. Swap an exercise, change the reps, or set a finish ti
 <img src="docs/img/wger/fix.png" width="560" alt="Missed a rep?. Hold ALARM to get here. The set number blinks. Tap LIGHT: 1 rep less. Hold LIGHT: Finish early. Tap ALARM: Save it.">
 
 <img src="docs/img/wger/end.png" width="560" alt="Finish early?. Hold LIGHT to get here. Tap LIGHT: No, keep going. Tap ALARM: Yes, I'm done.">
+
+### Hands-free: just follow the beeps
+
+Turn on **Hands-free** in the app and sync. Tap **ALARM** once to start, then forget the buttons.
+
+| You hear | Do this |
+| --- | --- |
+| 3 short beeps, then a long one | Go |
+| One long beep | Stop and rest |
+| Three long beeps | Workout done |
+
+<img src="docs/img/wger/auto.png" width="560" alt="Hands-free. Work time left, and your reps on the right. Tap LIGHT: Pause. Hold LIGHT: Finish early. Tap ALARM: Done early, rest now.">
+
+**Every set is logged as done.** Missed a rep? Hold ALARM and fix it. Too fast or too slow? Change **Seconds per rep** in the app. Stay on the workout screen, because the watch can't beep on time from its other screens.
 
 ### Special sets
 
