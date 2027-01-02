@@ -185,7 +185,7 @@ def close_app():
 def sync():
     close_app()
     sh(f"am start -a android.intent.action.VIEW -d {PAGE} {'-p ' + os.environ['OLLEE_BROWSER'] if os.environ.get('OLLEE_BROWSER') else ''}")
-    old = []
+    old, alone = [], []
 
     def press(s):
         b = s.find(r'^Sync watch$')
@@ -199,6 +199,11 @@ def sync():
 
     def done(s):
         row, pair = watch and s.find(r'(?i)' + re.escape(watch)), s.find(r'^Pair$')
+        # A nameless lone watch is fine once the scan has run a while: the page only writes to one running its face.
+        found = [n for n in s.nodes if 'Ollee Watch' in n['t']]
+        alone.append(1) if pair and len(found) == 1 else alone.clear()
+        if not row and len(alone) >= 4:
+            row = found[0]
         if row and pair:
             sh(f"input tap {row['x']} {row['y']}; sleep 0.6; input tap {pair['x']} {pair['y']}")
             return None
@@ -216,7 +221,7 @@ def sync():
 def main():
     global SERIAL, WIDTH, HEIGHT
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('file')
+    p.add_argument('file', help='the built face, or the word sync to only sync the next wger workout')
     p.add_argument('-s', '--slot', default='A', choices='ABC')
     p.add_argument('-v', '--version')
     p.add_argument('-n', '--name')
@@ -224,7 +229,7 @@ def main():
     p.add_argument('--dry-run', action='store_true', help='stop before sending')
     p.add_argument('--sync', action='store_true', help='then sync the next wger workout')
     args = p.parse_args()
-    data = open(args.file, 'rb').read()
+    data = b'' if args.file == 'sync' else open(args.file, 'rb').read()
     if len(data) > LIMIT:
         sys.exit(f'FAILED: {len(data)} bytes, the watch takes {LIMIT}')
     if args.version and not re.fullmatch(r'\d+\.\d+', args.version):
@@ -241,11 +246,12 @@ def main():
     name = f'forge-{hashlib.md5(data).hexdigest()[:6]}.js'
     code, out = 0, []
     try:
-        if adb('push', args.file, f'/sdcard/Download/{name}').returncode:
-            raise Stop('could not copy the file to the phone')
-        sh(f'monkey -p {APP} -c android.intent.category.LAUNCHER 1')
-        out.append(send(args, data, name))
-        if args.sync and not args.dry_run:
+        if data:
+            if adb('push', args.file, f'/sdcard/Download/{name}').returncode:
+                raise Stop('could not copy the file to the phone')
+            sh(f'monkey -p {APP} -c android.intent.category.LAUNCHER 1')
+            out.append(send(args, data, name))
+        if (args.sync or not data) and not args.dry_run:
             out.append(sync())
     except Stop as e:
         code = 1
